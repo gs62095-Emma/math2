@@ -315,7 +315,7 @@ body{background:var(--bg) url(img/bg_tile.webp) center/560px}
 
   <!-- 卡丁車 -->
   <section id="sKart" class="hide">
-    <div class="bar"><h1>糖果卡丁車</h1><span class="muted">左右移動吃金幣，躲開果凍！</span><button class="btn ghost sm" id="btnMute">音樂：開</button></div>
+    <div class="bar"><h1>糖果卡丁車</h1><span class="muted">← → 或點左右移動：吃金幣、躲果凍、開進正確的數學門！</span><button class="btn ghost sm" id="btnMute">音樂：開</button></div>
     <div class="kartwrap">
       <canvas id="kart"></canvas>
       <div class="hud"><span class="chip coinchip"><svg width="28" height="28"><use href="#coin"/></svg><b class="num" id="kCoins">0</b></span><span class="timer" id="kTime">60</span></div>
@@ -1218,60 +1218,144 @@ function startKart() {
   const cv = $('#kart'), ctx = cv.getContext('2d'); if (!ctx.roundRect) ctx.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); }; let W, H, dpr;
   const fit = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   fit(); const ro = new ResizeObserver(fit); ro.observe(cv);
-  let lane = 1, px = 0, objs = [], coins = 0, timeLeft = 60, running = false, last = 0, spin = 0, spawnT = 0, scroll = 0, raf = 0, tick = null;
-  $('#kCoins').textContent = 0; $('#kTime').textContent = 60; $('#kTime').classList.remove('hurry'); $('#kStart').classList.remove('hide');
-  const road = () => { const rw = Math.min(W * .78, 520); return { x0: (W - rw) / 2, rw, lw: rw / 3 }; };
-  const laneX = l => { const r = road(); return r.x0 + r.lw * (l + .5); };
+  const START_HTML = `<div><div class="msg">1 分鐘吃金幣！</div><p>吃到的金幣 × 0.1（四捨五入）存進存錢筒</p><p class="muted">電腦可以按鍵盤 ← → 左右移動，按空白鍵開始</p><button class="btn" id="btnKGo">開始！</button></div>`;
+  const THEMES = [
+    { n: '糖果森林', img: 'bg_road', f: 'none' },
+    { n: '雲朵天空', img: 'bg_road_sky', f: 'hue-rotate(160deg) saturate(.9) brightness(1.05)' },
+    { n: '巧克力河', img: 'bg_road_choc', f: 'hue-rotate(-35deg) saturate(.55) brightness(.78)' },
+    { n: '夜晚星空', img: 'bg_road_night', f: 'hue-rotate(235deg) saturate(.9) brightness(.6)' }
+  ];
+  const th = THEMES[S.unit % 4], BOSS = Math.random() < .5 ? 1 : 2;
+  const load = src => { const i = new Image(); i.src = src; return i; };
+  const rimg = load(IU(th.img)); let rfall = false; rimg.onerror = () => { if (!rfall) { rfall = true; rimg.src = IU('bg_road'); } };
+  const rfilter = () => rfall ? th.f : 'none';
+  const sCoin = load(IU('g_coin')), sJelly = load(IU('g_jelly')), kimg = load(IU('kart')), sKing = load(IU('g_jelly'));
+  const ok = i => i.complete && i.naturalWidth;
+  const LX = [.29, .5, .705], laneX = l => W * LX[l];
+  let lane = 1, px = 0, objs = [], coins = 0, timeLeft = 60, running = false, last = 0, spin = 0, spawnT = 0, scroll = 0, raf = 0, tick = null, over = false;
+  let inv = 0, boost = 0, magnet = 0, slow = 0, evT = 12, evMode = null, evLeft = 0, evAcc = 0, evStep = 0, gateDone = 0, gate = null, powT = 6, waveT = 0, bossHit = false, bossOn = false, banner = { t: 0, s: '' }, pops = [];
+  $('#kCoins').textContent = 0; $('#kTime').textContent = 60; $('#kTime').classList.remove('hurry'); $('#kStart').innerHTML = START_HTML; $('#kStart').classList.remove('hide');
+  const say = (s, t = 2) => banner = { t, s };
+  const pop = (x, y, txt, col = '#fff') => pops.push({ x, y, txt, col, t: 1 });
   const move = d => { if (!running) return; lane = Math.max(0, Math.min(2, lane + d)); };
   $('#kL').onpointerdown = e => { e.preventDefault(); move(-1); }; $('#kR').onpointerdown = e => { e.preventDefault(); move(1); };
-  const key = e => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); };
+  const key = e => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+    else if ((e.key === ' ' || e.key === 'Enter') && !running && !over && !$('#kStart').classList.contains('hide')) { e.preventDefault(); const g = $('#btnKGo'); g && g.click(); }
+  };
   document.addEventListener('keydown', key);
   let sx = null; cv.onpointerdown = e => sx = e.clientX; cv.onpointerup = e => { if (sx === null) return; const dx = e.clientX - sx; if (Math.abs(dx) > 30) move(dx > 0 ? 1 : -1); else move(e.clientX - cv.getBoundingClientRect().left < W / 2 ? -1 : 1); sx = null; };
-  const kimg = new Image(); kimg.src = 'img/kart.webp';
+  function gateQ() {
+    const key = VERSIONS[S.ver].units[S.unit][1], gens = gensFor(key) || [];
+    for (let i = 0; i < 60; i++) {
+      const q = pick(gens)(); if (q.kind !== 'input' || typeof q.a !== 'number' || q.art) continue;
+      const d = document.createElement('div'); d.innerHTML = q.q; const t = d.textContent.replace(/\s+/g, ' ').trim(); if (t && t.length <= 26) return { t, a: q.a };
+    }
+    const a = R(11, 60), b = R(5, 30); return Math.random() < .5 ? { t: `${a} ＋ ${b} ＝ ？`, a: a + b } : { t: `${a + b} － ${b} ＝ ？`, a };
+  }
+  function makeGate() {
+    const q = gateQ(), pool = shuffle([q.a + 1, q.a - 1, q.a + 10, q.a - 10, q.a + 2, q.a - 2].filter(v => v >= 0 && v !== q.a)).slice(0, 2), ans = shuffle([q.a, ...pool]);
+    gate = { type: 'gate', y: -70, t: q.t, ans, a: q.a, done: false }; objs.push(gate); say('數學門！開進答案正確的那一道', 2.2);
+  }
+  function addCoin(l, y) { objs.push({ l, y, type: 'coin', x: laneX(l) }); }
+  function spawnNormal() {
+    const l = R(0, 2), r = Math.random(); powT -= 1;
+    if (r < .56) { const n = R(1, 3); for (let k = 0; k < n; k++) addCoin(l, -30 - k * 46); }
+    else if (r < .66) objs.push({ l, y: -40, type: 'big', x: laneX(l) });
+    else if (r < .80) objs.push({ l, y: -40, type: 'jelly' });
+    else if (r < .87) objs.push({ l, y: -40, type: 'ice' });
+    else if (r < .93) objs.push({ l, y: -40, type: 'bubble' });
+    else if (powT <= 0) { powT = R(5, 9); objs.push({ l, y: -40, type: pick(['star', 'rainbow', 'magnet']) }); }
+    else addCoin(l, -30);
+  }
+  const POW = { star: ['⭐', '無敵星星！'], rainbow: ['🌈', '彩虹加速！'], magnet: ['🧲', '磁鐵吸金幣！'] };
+  function hit(o) {
+    const x = laneX(o.l);
+    if (o.type === 'coin') { coins += boost > 0 ? 2 : 1; $('#kCoins').textContent = coins; sfx.coin(); }
+    else if (o.type === 'big') { coins += 5; $('#kCoins').textContent = coins; sfx.coin(); pop(x, H - 150, '+5', '#FFD447'); }
+    else if (POW[o.type]) { sfx.win(); say(POW[o.type][1], 1.6); if (o.type === 'star') inv = 5; else if (o.type === 'rainbow') boost = 4; else magnet = 6; }
+    else if (inv > 0) { pop(x, H - 150, '無敵！', '#FFD447'); }
+    else if (o.type === 'ice') { slow = 2; sfx.bad(); pop(x, H - 150, '黏住了…', '#9FDBFF'); }
+    else if (o.type === 'bubble') { sfx.bad(); lane = Math.max(0, Math.min(2, lane + (lane === 1 ? (Math.random() < .5 ? -1 : 1) : 1 - lane))); pop(x, H - 150, '飄走了～', '#9FDBFF'); }
+    else { spin = 1; sfx.bad(); if (o.type === 'wave') bossHit = true; }
+  }
   function drawKart(x, y) {
     ctx.save(); ctx.translate(x, y); ctx.scale(1.35, 1.35); if (spin > 0) ctx.rotate(spin * 12);
-    if (kimg.complete && kimg.naturalWidth) { ctx.drawImage(kimg, -30, -36, 60, 69); ctx.restore(); return; }
-    ctx.fillStyle = '#4A2C3F'; [[-26, -22], [18, -22], [-26, 14], [18, 14]].forEach(([a, b]) => { ctx.beginPath(); ctx.roundRect(a, b, 8, 16, 4); ctx.fill(); });
-    ctx.fillStyle = '#FF6FA5'; ctx.beginPath(); ctx.roundRect(-20, -32, 40, 64, 16); ctx.fill();
-    ctx.fillStyle = '#FFD447'; ctx.beginPath(); ctx.arc(0, 2, 13, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-5, -1, 3, 0, 7); ctx.arc(5, -1, 3, 0, 7); ctx.fill();
-    ctx.fillStyle = '#6EC3FF'; ctx.beginPath(); ctx.roundRect(-14, -30, 28, 10, 5); ctx.fill();
+    if (inv > 0) { ctx.shadowColor = '#FFE04A'; ctx.shadowBlur = 24; }
+    if (boost > 0) { ctx.font = '26px serif'; ctx.textAlign = 'center'; ctx.fillText('🌈', 0, 56); }
+    if (ok(kimg)) { ctx.drawImage(kimg, -30, -36, 60, 69); ctx.restore(); return; }
+    ctx.fillStyle = '#FF6FA5'; ctx.beginPath(); ctx.roundRect(-20, -32, 40, 64, 16); ctx.fill(); ctx.fillStyle = '#FFD447'; ctx.beginPath(); ctx.arc(0, 2, 13, 0, 7); ctx.fill();
     ctx.restore();
+  }
+  const emo = (e, x, y, s = 40) => { ctx.font = `${s}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); };
+  function drawObj(o) {
+    const x = o.x || laneX(o.l);
+    if (o.type === 'coin') { if (ok(sCoin)) ctx.drawImage(sCoin, x - 17, o.y - 17, 34, 34); else { ctx.fillStyle = '#FFC83D'; ctx.beginPath(); ctx.arc(x, o.y, 15, 0, 7); ctx.fill(); } }
+    else if (o.type === 'big') { if (ok(sCoin)) ctx.drawImage(sCoin, x - 30, o.y - 30, 60, 60); ctx.fillStyle = '#fff'; ctx.font = '800 20px "Baloo 2",sans-serif'; ctx.textAlign = 'center'; ctx.fillText('×5', x, o.y + 40); }
+    else if (o.type === 'jelly') { if (ok(sJelly)) ctx.drawImage(sJelly, x - 34, o.y - 28, 68, 55); else { ctx.fillStyle = '#7BC950'; ctx.beginPath(); ctx.ellipse(x, o.y, 28, 22, 0, 0, 7); ctx.fill(); } }
+    else if (o.type === 'ice') emo('🍦', x, o.y, 50);
+    else if (o.type === 'bubble') emo('🫧', x, o.y, 54);
+    else if (POW[o.type]) { ctx.save(); ctx.shadowColor = '#fff'; ctx.shadowBlur = 16; emo(POW[o.type][0], x, o.y, 48); ctx.restore(); }
+    else if (o.type === 'wave') { for (let l = 0; l < 3; l++) if (l !== o.safe) { if (BOSS === 1) emo('🍬', laneX(l), o.y, 56); else emo('💧', laneX(l), o.y, 56); } }
+    else if (o.type === 'gate') {
+      o.ans.forEach((v, l) => { const gx = laneX(l); ctx.fillStyle = ['#FF6FA5', '#43CFA8', '#6EC3FF'][l]; ctx.beginPath(); ctx.roundRect(gx - 62, o.y - 36, 124, 72, 22); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '800 38px "Baloo 2",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, gx, o.y + 2); });
+    }
   }
   function frame(t) {
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    const r = road(); const speed = 260 + (60 - timeLeft) * 5;
+    const speed = (260 + (60 - timeLeft) * 5) * (boost > 0 ? 1.55 : 1) * (slow > 0 ? .6 : 1), py = H - 130;
     if (running) {
-      scroll = (scroll + speed * dt) % 80; spawnT -= dt;
-      if (spawnT <= 0) { spawnT = R(35, 60) / 100; const l = R(0, 2); if (Math.random() < .72) { const n = R(1, 3); for (let k = 0; k < n; k++) objs.push({ l, y: -30 - k * 46, type: 'coin' }); } else objs.push({ l, y: -40, type: 'jelly' }); }
-      objs.forEach(o => o.y += speed * dt);
+      scroll += speed * dt; spawnT -= dt; inv = Math.max(0, inv - dt); boost = Math.max(0, boost - dt); magnet = Math.max(0, magnet - dt); slow = Math.max(0, slow - dt); banner.t -= dt;
+      if (!gate && gateDone < 2 && timeLeft <= (gateDone ? 22 : 42)) { gateDone++; makeGate(); spawnT = 2.4; }
+      if (timeLeft <= 10 && !bossOn) { bossOn = true; say(BOSS === 1 ? '果凍大王來了！躲開糖果～' : '雲朵魔王下雨了！找安全的那一道', 2.4); waveT = 1.2; }
+      if (bossOn) { waveT -= dt; if (waveT <= 0) { waveT = 1.35; const safe = R(0, 2); objs.push({ type: 'wave', y: -50, safe, l: -1 }); addCoin(safe, -50); } }
+      else if (!gate) {
+        evT -= dt;
+        if (evT <= 0 && !evMode && timeLeft > 12) { evMode = pick(['rain', 'zig']); evLeft = evMode === 'rain' ? 2.4 : 3.2; evAcc = 0; evStep = 0; evT = R(11, 16); say(evMode === 'rain' ? '金幣雨！' : '金幣蛇行路！', 1.8); }
+        if (evMode) { evLeft -= dt; evAcc -= dt; if (evAcc <= 0) { if (evMode === 'rain') { evAcc = .3; for (let l = 0; l < 3; l++) addCoin(l, -30); } else { evAcc = .2; addCoin([0, 1, 2, 1][evStep++ % 4], -30); } } if (evLeft <= 0) evMode = null; }
+        else if (spawnT <= 0) { spawnT = R(35, 60) / 100; spawnNormal(); }
+      }
+      objs.forEach(o => { o.y += speed * dt; if (o.x !== undefined) { if (magnet > 0 && o.type === 'coin' && Math.abs(o.l - lane) <= 1 && o.y > py - 300) o.l = lane; o.x += (laneX(o.l) - o.x) * Math.min(1, dt * 10); } });
+      if (gate && gate.y > H + 60) gate = null;
       if (spin > 0) spin = Math.max(0, spin - dt);
     }
     px += (laneX(lane) - px) * Math.min(1, dt * 14 || 1);
-    const py = H - 130;
-    objs = objs.filter(o => { if (o.y > H + 40) return false; if (running && spin <= 0 && o.l === lane && Math.abs(o.y - py) < 36) { if (o.type === 'coin') { coins++; $('#kCoins').textContent = coins; sfx.coin(); } else { spin = 1; sfx.bad(); } return false; } return true; });
+    objs = objs.filter(o => {
+      if (o.y > H + 60) return false;
+      if (!running) return true;
+      if (o.type === 'gate') { if (!o.done && Math.abs(o.y - py) < 44) { o.done = true; if (o.ans[lane] === o.a) { coins += 12; $('#kCoins').textContent = coins; sfx.win(); pop(px, py - 60, '答對 +12！', '#FFD447'); } else { if (inv <= 0) spin = 1; sfx.bad(); pop(px, py - 60, `答案是 ${o.a}`, '#fff'); } } return true; }
+      if (o.type === 'wave') { if (!o.done && Math.abs(o.y - py) < 34) { o.done = true; if (lane !== o.safe) hit({ type: 'wave', l: lane }); } return true; }
+      if (spin <= 0 && o.l === lane && Math.abs(o.y - py) < 36) { hit(o); return false; }
+      return true;
+    });
+    // 繪製
+    const iw = W, ih = ok(rimg) ? W * rimg.naturalHeight / rimg.naturalWidth : H, off = scroll % ih;
     ctx.fillStyle = '#9BE3A8'; ctx.fillRect(0, 0, W, H);
-    for (let y = -80 + scroll; y < H; y += 80) { ctx.fillStyle = '#FFB8D1'; ctx.beginPath(); ctx.arc(r.x0 / 2, y + 20, 14, 0, 7); ctx.arc(W - r.x0 / 2, y + 60, 14, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(r.x0 / 2 - 2, y + 34, 4, 26); ctx.fillRect(W - r.x0 / 2 - 2, y + 74, 4, 26); }
-    ctx.fillStyle = '#FFE9C7'; ctx.fillRect(r.x0, 0, r.rw, H);
-    for (let y = -80 + scroll; y < H; y += 80) { ctx.fillStyle = y % 160 < 80 ? '#FF6FA5' : '#fff'; ctx.fillRect(r.x0 - 10, y, 10, 40); ctx.fillRect(r.x0 + r.rw, y, 10, 40); ctx.fillStyle = 'rgba(74,44,63,.25)'; ctx.fillRect(r.x0 + r.lw - 3, y + 10, 6, 36); ctx.fillRect(r.x0 + 2 * r.lw - 3, y + 10, 6, 36); }
-    objs.forEach(o => { const x = laneX(o.l); if (o.type === 'coin') { ctx.fillStyle = '#FFC83D'; ctx.beginPath(); ctx.arc(x, o.y, 15, 0, 7); ctx.fill(); ctx.fillStyle = '#FFE38A'; ctx.beginPath(); ctx.arc(x - 3, o.y - 3, 7, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#7BC950'; ctx.beginPath(); ctx.ellipse(x, o.y, 28, 22, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#4A2C3F'; ctx.beginPath(); ctx.arc(x - 8, o.y - 4, 3, 0, 7); ctx.arc(x + 8, o.y - 4, 3, 0, 7); ctx.fill(); } });
+    if (ok(rimg)) { ctx.save(); ctx.filter = rfilter(); for (let y = off - ih; y < H; y += ih) ctx.drawImage(rimg, 0, y, iw, ih + 1); ctx.restore(); }
+    objs.forEach(drawObj);
+    if (bossOn) { ctx.save(); ctx.globalAlpha = .95; if (BOSS === 1) { if (ok(sKing)) ctx.drawImage(sKing, W / 2 - 70, 16 + Math.sin(t / 200) * 6, 140, 113); ctx.font = '40px serif'; ctx.textAlign = 'center'; ctx.fillText('👑', W / 2, 18); } else { emo('☁️', W / 2 - 80, 50, 90); emo('☁️', W / 2 + 80, 50, 90); emo('⛈️', W / 2, 60, 100); } ctx.restore(); }
+    if (magnet > 0) emo('🧲', px, py - 66, 30);
     drawKart(px, py);
+    if (gate) { ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.roundRect(W / 2 - 170, 62, 340, 56, 20); ctx.fill(); ctx.fillStyle = '#4A2C3F'; ctx.font = '800 28px "Baloo 2","PingFang TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(gate.t, W / 2, 91); }
+    if (banner.t > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, banner.t * 2); ctx.fillStyle = 'rgba(255,111,165,.95)'; ctx.font = '800 28px "PingFang TC","Microsoft JhengHei",sans-serif'; const w = ctx.measureText(banner.s).width + 40; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, H * .5 - 10, w, 54, 27); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(banner.s, W / 2, H * .5 + 18); ctx.restore(); }
+    pops = pops.filter(p => (p.t -= dt) > 0); pops.forEach(p => { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.col; ctx.strokeStyle = '#4A2C3F'; ctx.lineWidth = 5; ctx.font = '800 30px "Baloo 2","PingFang TC",sans-serif'; ctx.textAlign = 'center'; const yy = p.y - (1 - p.t) * 50; ctx.strokeText(p.txt, p.x, yy); ctx.fillText(p.txt, p.x, yy); ctx.globalAlpha = 1; });
     raf = requestAnimationFrame(frame);
   }
   px = laneX(1); raf = requestAnimationFrame(frame);
   $('#btnKGo').onclick = () => {
-    $('#kStart').classList.add('hide'); running = true; ac(); bgmStart();
+    $('#kStart').classList.add('hide'); running = true; ac(); bgmStart(); say('🌈 ' + th.n, 2);
     tick = setInterval(() => { timeLeft--; $('#kTime').textContent = timeLeft; if (timeLeft <= 10) { $('#kTime').classList.add('hurry'); tone(880, .05, 'square', .05); } if (timeLeft <= 0) end(); }, 1000);
   };
   $('#btnMute').onclick = () => { musicOn = !musicOn; $('#btnMute').textContent = '音樂：' + (musicOn ? '開' : '關'); musicOn && running ? bgmStart() : bgmStop(); };
   function end() {
-    running = false; clearInterval(tick); bgmStop(); sfx.win();
+    running = false; over = true; clearInterval(tick); bgmStop(); sfx.win();
+    const beat = bossOn && !bossHit; if (beat) { coins += 20; $('#kCoins').textContent = coins; }
     const bonus = Math.round(coins / 10);
     const box = $('#kStart'); box.classList.remove('hide');
-    box.innerHTML = `<div><div class="msg">時間到！</div><p style="font-size:22px">吃到 <b class="num">${coins}</b> 枚 × 0.1 ≈ <b class="num">${bonus}</b> 枚<br>寶箱 <b class="num">${pending.reward}</b> 枚 ＋ 卡丁車 <b class="num">${bonus}</b> 枚</p><button class="btn lemon" id="toPig">存進存錢筒！</button></div>`;
+    box.innerHTML = `<div><div class="face">${IMG(beat ? 'm_dance' : 'm_happy')}</div><div class="msg">時間到！</div>${beat ? '<p style="font-size:22px">🎉 打敗大魔王，額外 +20 枚金幣！</p>' : ''}<p style="font-size:22px">吃到 <b class="num">${coins}</b> 枚 × 0.1 ≈ <b class="num">${bonus}</b> 枚<br>寶箱 <b class="num">${pending.reward}</b> 枚 ＋ 卡丁車 <b class="num">${bonus}</b> 枚</p><button class="btn lemon" id="toPig">存進存錢筒！</button></div>`;
     $('#toPig').onclick = () => saveAndPiggy(pending.reward + bonus);
   }
-  cleanup = () => { running = false; cancelAnimationFrame(raf); clearInterval(tick); bgmStop(); ro.disconnect(); document.removeEventListener('keydown', key); $('#kStart').innerHTML = `<div><div class="msg">1 分鐘吃金幣！</div><p>吃到的金幣 × 0.1（四捨五入）存進存錢筒</p><button class="btn" id="btnKGo">開始！</button></div>`; };
+  cleanup = () => { running = false; cancelAnimationFrame(raf); clearInterval(tick); bgmStop(); ro.disconnect(); document.removeEventListener('keydown', key); $('#kStart').innerHTML = START_HTML; };
 }
 
 /* ===== 存錢筒 ===== */
