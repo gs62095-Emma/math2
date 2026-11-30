@@ -5,7 +5,18 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const err = (m, s = 400) => json({ error: m }, s);
 const cleanCode = c => String(c || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12);
-const cleanSeat = s => { const n = parseInt(s, 10); return n >= 1 && n <= 40 ? n : 0; };
+const cleanSeat = s => { const t = String(s ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim(); const n = Array.from(t).length; return n >= 1 && n <= 10 && !/[\u0000-\u001f<>&"']/.test(t) ? t : ''; };  // 學生以名字登入（1～10 字）
+const ACC_RULES = { hat: a => a.bs >= 3, glasses: a => a.bs >= 7, bow: a => a.cl >= 3 };   // 配件解鎖：連續登入天數／清掉的錯題數
+const normAcc = a => { a = a && typeof a === 'object' ? a : {}; return { last: /^\d{4}-\d{2}-\d{2}$/.test(a.last) ? a.last : '', st: a.st | 0, bs: a.bs | 0, cl: a.cl | 0, wear: Array.isArray(a.wear) ? a.wear.filter(k => Object.hasOwn(ACC_RULES, k)) : [] }; };
+function accEvent(acc, e, cleared) {
+  const maxDay = new Date(Date.now() + 36e5 * 36).toISOString().slice(0, 10);
+  if (typeof e.dy === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.dy) && e.dy > acc.last && e.dy <= maxDay) {
+    const gap = acc.last ? Math.round((Date.parse(e.dy + 'T00:00:00Z') - Date.parse(acc.last + 'T00:00:00Z')) / 864e5) : 0;
+    acc.st = gap === 1 ? acc.st + 1 : 1; acc.bs = Math.max(acc.bs, acc.st); acc.last = e.dy;
+  }
+  acc.cl += cleared;
+  if (Array.isArray(e.wr)) acc.wear = [...new Set(e.wr)].filter(k => Object.hasOwn(ACC_RULES, k) && ACC_RULES[k](acc));
+}
 const PIGS = ['yellow', 'pink', 'blue', 'purple', 'green'];
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('candy-math2:' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
@@ -20,8 +31,8 @@ async function loadStudent(db, code, seat) {
   return s;
 }
 const requestOf = (db, code, seat) => db.prepare("SELECT id FROM m2_redeems WHERE code=? AND seat=? AND status='pending'").bind(code, seat).first();
-const loadExtra = async (db, code, seat) => { const r = await db.prepare('SELECT unlock, weak FROM m2_extra WHERE code=? AND seat=?').bind(code, seat).first(); let w = {}; try { w = JSON.parse((r && r.weak) || '{}'); } catch {} return { unlock: !!(r && r.unlock), weak: w }; };
-const view = (s, x) => ({ coins: s.coins, earned: s.earned, best: s.best, version: s.version, pig: s.pig || '', stars: JSON.parse(s.stars || '{}'), unlock: !!x.unlock, weak: x.weak || {} });
+const loadExtra = async (db, code, seat) => { const r = await db.prepare('SELECT unlock, weak, acc FROM m2_extra WHERE code=? AND seat=?').bind(code, seat).first(); let w = {}, a = {}; try { w = JSON.parse((r && r.weak) || '{}'); } catch {} try { a = JSON.parse((r && r.acc) || '{}'); } catch {} return { unlock: !!(r && r.unlock), weak: w, acc: normAcc(a) }; };
+const view = (s, x) => ({ coins: s.coins, earned: s.earned, best: s.best, version: s.version, pig: s.pig || '', stars: JSON.parse(s.stars || '{}'), unlock: !!x.unlock, weak: x.weak || {}, acc: normAcc(x.acc) });
 
 // updated_at 同時用於辨識讀到的版本。只有取得這個版本的批次能寫入帳本。
 async function commit(db, row, st, ex, build) {
@@ -32,8 +43,8 @@ async function commit(db, row, st, ex, build) {
   const result = await db.batch([
     db.prepare('UPDATE m2_students SET coins=?, earned=?, best=?, pig=?, stars=?, updated_at=? WHERE code=? AND seat=? AND updated_at IS ?')
       .bind(st.coins, st.earned, st.best, st.pig, JSON.stringify(st.stars), revision, code, seat, row.updated_at),
-    guarded('INSERT INTO m2_extra (code, seat, unlock, weak) SELECT ?, ?, ?, ? WHERE /*current*/ ON CONFLICT (code, seat) DO UPDATE SET unlock=excluded.unlock, weak=excluded.weak',
-      code, seat, ex.unlock ? 1 : 0, JSON.stringify(ex.weak)),
+    guarded('INSERT INTO m2_extra (code, seat, unlock, weak, acc) SELECT ?, ?, ?, ?, ? WHERE /*current*/ ON CONFLICT (code, seat) DO UPDATE SET unlock=excluded.unlock, weak=excluded.weak, acc=excluded.acc',
+      code, seat, ex.unlock ? 1 : 0, JSON.stringify(ex.weak), JSON.stringify(normAcc(ex.acc))),
     ...build(guarded)
   ]);
   return result[0].meta.changes === 1;
@@ -58,11 +69,14 @@ async function applyEvents(db, code, seat, events) {
     let requested = false;
     for (const e of fresh) {
       if (PIGS.includes(e.pg) && (!st.pig || (ex.unlock && e.pg !== st.pig))) { if (st.pig) ex.unlock = false; st.pig = e.pg; }
+      let cleared = 0;
       if (e.w && typeof e.w === 'object') for (const g of Object.keys(e.w).slice(0, 40)) {
         if (!/^[a-zA-Z0-9]{2,12}:(w[sl])?\d{1,2}$/.test(g)) continue;
-        const n = Math.max(0, Math.min(9, (ex.weak[g] || 0) + Math.max(-9, Math.min(9, e.w[g] | 0))));
-        if (n) ex.weak[g] = n; else delete ex.weak[g];
+        const prev = ex.weak[g] || 0;
+        const n = Math.max(0, Math.min(9, prev + Math.max(-9, Math.min(9, e.w[g] | 0))));
+        if (n) ex.weak[g] = n; else { delete ex.weak[g]; if (prev) cleared++; }
       }
+      accEvent(ex.acc, e, cleared);
       if (typeof e.u === 'string' && /^(nanyi|hanlin|kangxuan)-(10|[1-9])w?$/.test(e.u)) st.stars[e.u] = Math.max(st.stars[e.u] || 0, Math.min(7, Math.max(0, e.st | 0)));
       const add = Math.min(40, Math.max(0, e.a | 0)); st.coins += add; st.earned += add;
       if (e.sp) st.best = Math.max(st.best, Math.min(200, Math.max(0, e.sp | 0)));
@@ -120,20 +134,20 @@ export default {
       switch (route) {
         case 'sync': {            // 登入＋上傳離線期間的成績，回傳雲端最新資料
           if (!(await getClass(db, code))) return err('找不到這個班級代碼，請問老師');
-          if (!seat) return err('座號要在 1～40');
+          if (!seat) return err('請輸入你的名字（1～10 個字）');
           await applyBatches(db, code, seat, b.events);
           await loadStudent(db, code, seat);
           const [student, extra, pending] = await db.batch([
             db.prepare('SELECT * FROM m2_students WHERE code=? AND seat=?').bind(code, seat),
-            db.prepare('SELECT unlock, weak FROM m2_extra WHERE code=? AND seat=?').bind(code, seat),
+            db.prepare('SELECT unlock, weak, acc FROM m2_extra WHERE code=? AND seat=?').bind(code, seat),
             db.prepare("SELECT id FROM m2_redeems WHERE code=? AND seat=? AND status='pending'").bind(code, seat)
           ]);
           const ex = extra.results[0];
-          return json({ student: view(student.results[0], { unlock: ex?.unlock, weak: JSON.parse(ex?.weak || '{}') }), pending: pending.results.length > 0 });
+          return json({ student: view(student.results[0], { unlock: ex?.unlock, weak: JSON.parse(ex?.weak || '{}'), acc: JSON.parse(ex?.acc || '{}') }), pending: pending.results.length > 0 });
         }
         case 'import': {          // 老師貼上學生的成績碼
           if (!(await teacherOk(db, code, b.pin))) return err('班級代碼或老師密碼不對', 403);
-          if (!seat) return err('成績碼裡的座號不對');
+          if (!seat) return err('成績碼裡的名字不對');
           return json({ ok: true, applied: await applyBatches(db, code, seat, b.events) });
         }
         case 'rank': {

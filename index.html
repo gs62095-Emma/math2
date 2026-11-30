@@ -237,6 +237,20 @@ body{background:var(--bg) url(img/bg_tile.webp) center/560px}
 .lvideo{position:relative;padding-top:56.25%;border-radius:20px;overflow:hidden;background:#000;margin-bottom:8px}
 .lvideo iframe,.lvideo video{position:absolute;inset:0;width:100%;height:100%;border:0}
 select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px solid var(--line);width:100%;background:#fff}
+
+.pigwrap .accs img{position:absolute;width:auto;height:auto;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(80,40,0,.3))}
+.pigbox{cursor:pointer}
+.dress{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.dress button{background:#fff;border:3px solid var(--line);border-radius:18px;padding:6px 10px;min-width:92px;font-weight:800;font-size:15px;box-shadow:0 4px 0 var(--line)}
+.dress button img{display:block;height:46px;margin:0 auto 2px}
+.dress button.on{border-color:var(--mint);background:#EAFBF4}
+.dress button.lock{opacity:.55;filter:grayscale(.6)}
+#sleepCorner{position:fixed;right:8px;bottom:8px;width:92px;z-index:5;cursor:pointer;animation:zzzf 3.2s ease-in-out infinite}
+#sleepCorner span{position:absolute;right:2px;top:-14px;font-weight:800;color:#8A7BC8;font-size:20px}
+#sleepCorner img{width:100%;display:block}
+@keyframes zzzf{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#sleepOv{position:fixed;inset:0;z-index:80;background:rgba(40,30,90,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:26px;text-align:center;cursor:pointer;padding:20px}
+#sleepOv img{width:min(300px,70vw);animation:zzzf 3.2s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -248,9 +262,7 @@ select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px so
     <img class="mimg big" src="img/m_happy.webp" alt="" draggable="false">
     <h2>糖果數學樂園</h2>
     <p class="muted">二年級上學期・南一／翰林／康軒</p>
-    <div class="field">班級代碼<input id="inCode" maxlength="12" autocomplete="off" placeholder="例如 205A"></div>
-    <div class="field">我的座號<input id="inSeat" inputmode="numeric" maxlength="2" placeholder="1～40"></div>
-    <div class="pad" id="seatPad"></div>
+    <div class="field">我的名字<input id="inName" maxlength="10" autocomplete="off" placeholder="輸入你的名字，例如：小明"></div>
     <div class="row" style="margin-top:10px"><button class="btn mint" id="btnLogin">出發！</button></div>
     <p><button class="btn ghost sm" id="btnTeacher">我是老師</button></p>
   </section>
@@ -259,12 +271,10 @@ select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px so
   <section id="sTeacher" class="hide">
     <div class="bar"><h1>老師管理室</h1><button class="btn ghost sm" data-go="login">離開</button></div>
     <div id="tLogin" class="card login center">
-      <div class="field">班級代碼<input id="tCode" maxlength="12"></div>
       <div class="field">老師密碼<input id="tPin" type="password" maxlength="12"></div>
       <button class="btn" id="btnTLogin">進入</button>
       <details style="margin-top:16px;text-align:left"><summary>建立新班級（需要管理碼）</summary>
         <div class="field">管理碼<input id="aKey" type="password"></div>
-        <div class="field">新班級代碼<input id="nCode" maxlength="12"></div>
         <div class="field">班級名稱<input id="nName" maxlength="20" placeholder="二年五班"></div>
         <div class="field">老師密碼<input id="nPin" maxlength="12"></div>
         <button class="btn sky sm" id="btnCreate">建立</button>
@@ -315,6 +325,7 @@ select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px so
       <button class="btn mint" id="btnRank">班級排行榜</button>
       <button class="btn" id="btnWeak">多次錯題區</button>
     </div>
+    <div id="sleepCorner" class="hide" title="做一關就能叫醒我"><span>z z Z</span><img src="img/m_sleep.webp" alt="睡覺的長頸鹿" draggable="false"></div>
   </section>
 
   <!-- 鑰匙關 -->
@@ -361,6 +372,8 @@ select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px so
       <div class="pigtotal"><span id="pigTotal">0</span><span style="font-size:28px"> 枚</span></div>
       <div class="prog"><div id="pigProg" style="width:0"></div></div>
       <p class="muted" style="margin:0;font-size:15px">長頸鹿肚子裡，每存 5 枚金幣就會多堆一枚喔！</p>
+      <p class="muted" id="dressTip" style="margin:4px 0;font-size:15px">👆 點長頸鹿可以換裝</p>
+      <div class="dress hide" id="dressBar"></div>
       <p class="muted" id="pigHint">存滿 350 枚就可以換禮物！</p>
       <div id="pigAct"></div>
       <p class="muted" id="syncNote"></p>
@@ -378,11 +391,12 @@ select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px so
   <section id="sRank" class="hide">
     <div class="bar"><h1>班級排行榜</h1><button class="btn ghost sm" data-go="home">回地圖</button></div>
     <div class="row" style="align-items:flex-start">
-      <div class="card" style="flex:1 1 300px"><h2>速算高手</h2><table id="rSpeed"></table></div>
-      <div class="card" style="flex:1 1 300px"><h2>累積金幣</h2><table id="rCoin"></table></div>
+      <div class="card" style="flex:1 1 300px"><h2>🪙 金幣排行榜（累積）</h2><p class="muted" id="rMine" style="margin:0 0 6px;font-weight:800"></p><table id="rCoin"></table></div>
+      <div class="card" style="flex:1 1 300px"><h2>⚡ 速算高手</h2><table id="rSpeed"></table></div>
     </div>
   </section>
 </div>
+<div id="sleepOv" class="hide"><img src="img/m_sleep.webp" alt="" draggable="false"><div>zzz… 長頸鹿睡著了<br>點一下叫醒牠！</div></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -426,6 +440,27 @@ function bgmStop() { clearInterval(bgmTimer); bgmTimer = null; }
 
 /* ===== 資料存取：永遠先記在本機，連上雲端就同步 ===== */
 const CFG = window.MATH2 || {};
+const CLASS = String(CFG.classCode || 'MATH2').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12) || 'MATH2';   // 單班專用：學生不用再輸入班級代碼
+const cleanName = s => String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, ' ').trim();
+const nameOk = n => { const len = Array.from(n).length; return len >= 1 && len <= 10 && !/[\u0000-\u001f<>&"']/.test(n) && !/^(__proto__|constructor|prototype|tostring|valueof|hasownproperty)$/i.test(n); };
+const localDay = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+/* 長頸鹿配件：連續登入／清掉錯題 解鎖 */
+const ACC = [
+  { k: 'hat', n: '派對帽', need: '連續登入 3 天', ok: a => a.bs >= 3, css: 'left:23%;top:-14%;width:46%;transform:rotate(-8deg)' },
+  { k: 'bow', n: '蝴蝶結', need: '多次錯題區清掉 3 題', ok: a => a.cl >= 3, css: 'left:68%;top:7%;width:28%;transform:rotate(14deg)' },
+  { k: 'glasses', n: '眼鏡', need: '連續登入 7 天', ok: a => a.bs >= 7, css: 'left:6%;top:19%;width:82%' }
+];
+const accNorm = a => { a = a && typeof a === 'object' ? a : {}; return { last: /^\d{4}-\d{2}-\d{2}$/.test(a.last) ? a.last : '', st: a.st | 0, bs: a.bs | 0, cl: a.cl | 0, wear: Array.isArray(a.wear) ? a.wear.filter(k => ACC.some(x => x.k === k)) : [] }; };
+const accUnlocked = a => ACC.filter(x => x.ok(a)).map(x => x.k);
+function accEvent(acc, e, cleared) {
+  const maxDay = localDay(Date.now() + 36e5 * 36);
+  if (typeof e.dy === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.dy) && e.dy > acc.last && e.dy <= maxDay) {
+    const gap = acc.last ? Math.round((Date.parse(e.dy + 'T00:00:00Z') - Date.parse(acc.last + 'T00:00:00Z')) / 864e5) : 0;
+    acc.st = gap === 1 ? acc.st + 1 : 1; acc.bs = Math.max(acc.bs, acc.st); acc.last = e.dy;
+  }
+  acc.cl += cleared;
+  if (Array.isArray(e.wr)) acc.wear = [...new Set(e.wr)].filter(k => { const x = ACC.find(y => y.k === k); return x && x.ok(acc); });
+}
 const apiBase = () => { try { const v = localStorage.getItem('cm2api'); if (v) return v.trim().replace(/\/+$/, ''); } catch (e) {} return String(CFG.api || '').replace(/\/+$/, ''); };
 const uid = () => crypto.randomUUID?.() || [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 const b64e = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -497,16 +532,18 @@ const Store = {
     catch (e) { throw new Error('瀏覽器無法儲存本機資料，請檢查儲存空間或瀏覽設定'); }
   },
   _cls(d, code) { d[code] = d[code] || { name: code, pin: String(CFG.teacherPin || '0000'), students: {}, redeems: [], seen: {} }; d[code].seen = d[code].seen || {}; return d[code]; },
-  _stu(c, seat) { const s = c.students[seat] = c.students[seat] || {}; s.coins = s.coins || 0; s.earned = s.earned || 0; s.best = s.best || 0; s.version = s.version || 'nanyi'; s.pig = s.pig || ''; s.stars = s.stars || {}; s.weak = s.weak || {}; s.unlock = !!s.unlock; s.pending = s.pending || []; s.rq = !!s.rq; return s; },
+  _stu(c, seat) { const s = c.students[seat] = c.students[seat] || {}; s.coins = s.coins || 0; s.earned = s.earned || 0; s.best = s.best || 0; s.version = s.version || 'nanyi'; s.pig = s.pig || ''; s.stars = s.stars || {}; s.weak = s.weak || {}; s.acc = accNorm(s.acc); s.unlock = !!s.unlock; s.pending = s.pending || []; s.rq = !!s.rq; return s; },
   _apply(c, s, seat, e) {
     if (PIGS.some(([color]) => color === e.pg) && (!s.pig || (s.unlock && e.pg !== s.pig))) { if (s.pig) s.unlock = false; s.pig = e.pg; }
-    if (e.w) for (const g in e.w) { const n = Math.max(0, Math.min(9, (s.weak[g] || 0) + (+e.w[g] || 0))); if (n) s.weak[g] = n; else delete s.weak[g]; }
+    let cleared = 0;
+    if (e.w) for (const g in e.w) { const prev = s.weak[g] || 0, n = Math.max(0, Math.min(9, prev + (+e.w[g] || 0))); if (n) s.weak[g] = n; else { delete s.weak[g]; if (prev) cleared++; } }
+    s.acc = accNorm(s.acc); accEvent(s.acc, e, cleared);
     if (typeof e.u === 'string' && /^(nanyi|hanlin|kangxuan)-(10|[1-9])w?$/.test(e.u)) s.stars[e.u] = Math.max(s.stars[e.u] || 0, starCount(e.st));
     const add = Number.isFinite(e.a) ? Math.max(0, Math.trunc(e.a)) : 0;
     s.coins += add; s.earned += add;
     if (e.sp) s.best = Math.max(s.best, Math.min(200, Math.max(0, e.sp | 0)));
     const pend = r => r.seat == seat && r.status === 'pending';
-    if (e.rq && s.coins >= GOAL && !c.redeems.some(pend)) { c.redeems.push({ id: uid(), seat: +seat, status: 'pending', at: new Date().toISOString() }); s.rq = true; }
+    if (e.rq && s.coins >= GOAL && !c.redeems.some(pend)) { c.redeems.push({ id: uid(), seat: String(seat), status: 'pending', at: new Date().toISOString() }); s.rq = true; }
     if (e.ap && s.coins >= GOAL && c.redeems.some(pend)) { s.coins -= GOAL; s.rq = false; c.redeems.forEach(r => { if (pend(r)) r.status = 'approved'; }); s.unlock = true; }
     if (e.rj) { s.rq = false; c.redeems.forEach(r => { if (pend(r)) r.status = 'rejected'; }); }
   },
@@ -556,7 +593,8 @@ const Store = {
     return await this.refresh(code, seat);
   },
   async progress(code, seat, p) {   // p: {unit, stars, addCoins, speed, pig}
-    const e = { i: uid() }; if (p.unit) { e.u = p.unit; e.st = p.stars || 0; } if (p.addCoins) e.a = p.addCoins; if (p.speed) e.sp = p.speed; if (p.pig) e.pg = p.pig; if (p.weak) e.w = p.weak;
+    const e = { i: uid() }; if (p.unit) { e.u = p.unit; e.st = p.stars || 0; } if (p.addCoins) e.a = p.addCoins; if (p.speed) e.sp = p.speed; if (p.pig) e.pg = p.pig; if (p.weak) e.w = p.weak; if (p.day) e.dy = p.day; if (p.wear) e.wr = p.wear;
+    if (p.unit || p.speed || p.weak) { try { localStorage.setItem('cm2day:' + seat, localDay()); } catch (er) {} }
     return this._event(code, seat, e);
   },
   async redeem(code, seat) {
@@ -564,7 +602,7 @@ const Store = {
     if (s.coins < GOAL) throw new Error('金幣還不夠喔'); if (s.rq) throw new Error('已經在等老師確認了');
     return this._event(code, seat, { i: uid(), rq: 1 });
   },
-  makeCode(code, seat) { const s = this._stu(this._cls(this._db(), code), seat); if (!s.pending.length) return ''; const b = b64e(JSON.stringify({ c: code, s: +seat, e: s.pending })); return `M2-${b}-${chk(b)}`; },
+  makeCode(code, seat) { const s = this._stu(this._cls(this._db(), code), seat); if (!s.pending.length) return ''; const b = b64e(JSON.stringify({ c: code, s: String(seat), e: s.pending })); return `M2-${b}-${chk(b)}`; },
   clearPending(code, seat) { const d = this._db(); this._stu(this._cls(d, code), seat).pending = []; this._save(d); },
   decode(text) {
     const m = String(text).trim().match(/^M2-([\w-]+)-(\w{3})$/); if (!m || chk(m[1]) !== m[2]) throw new Error('成績碼不完整，請重新複製');
@@ -573,12 +611,12 @@ const Store = {
   },
   async rank(code) {
     if (this.cloud) { try { return (await this.api('rank', { code })).list; } catch (e) { if (!e.net) throw e; this._lost(e); } }
-    const c = this._cls(this._db(), code); return Object.entries(c.students).map(([seat, s]) => ({ seat: +seat, best: s.best || 0, earned: s.earned || 0 }));
+    const c = this._cls(this._db(), code); return Object.entries(c.students).map(([seat, s]) => ({ seat, best: s.best || 0, earned: s.earned || 0 }));
   },
   async teacher(code, pin) {
     if (this.cloud) { try { return await this.api('teacher', { code, pin }); } catch (e) { if (!e.net) throw e; this._lost(e); } }
     const d = this._db(); const c = this._cls(d, code); if (c.pin !== pin) throw new Error('密碼不對'); this._save(d);
-    return { name: c.name, students: Object.entries(c.students).map(([seat, s]) => ({ seat: +seat, coins: s.coins || 0, earned: s.earned || 0, best: s.best || 0, stars: Object.values(s.stars || {}).reduce((a, b) => a + b, 0) })), redeems: c.redeems.filter(r => r.status === 'pending') };
+    return { name: c.name, students: Object.entries(c.students).map(([seat, s]) => ({ seat, coins: s.coins || 0, earned: s.earned || 0, best: s.best || 0, stars: Object.values(s.stars || {}).reduce((a, b) => a + b, 0) })), redeems: c.redeems.filter(r => r.status === 'pending') };
   },
   async decide(code, pin, id, approve) {
     if (this.cloud) { try { return await this.api('decide', { code, pin, id, approve }); } catch (e) { if (!e.net) throw e; this._lost(e); } }
@@ -749,29 +787,38 @@ function gensFor(key) {
 function makeQuiz(key, n = 8) { const gens = gensFor(key); let bag = []; const out = []; while (out.length < n) { if (!bag.length) bag = shuffle(gens); const q = bag.pop()(); if (q.kind === 'choice' && !q.c) continue; out.push(q); } return out; }
 
 /* ===== 畫面切換 ===== */
-const S = { code: '', seat: 0, me: null, ver: 'nanyi', unit: null, pin: '' };
+const S = { code: CLASS, seat: '', me: null, ver: 'nanyi', unit: null, pin: '' };
 const screens = ['sPick', 'sLogin', 'sTeacher', 'sHome', 'sKey', 'sQuiz', 'sWeak', 'sReward', 'sKart', 'sPiggy', 'sSpeed', 'sRank'];
 let cleanup = null, screenVisit = 0;
 function show(id) { screenVisit++; if (cleanup) { const leave = cleanup; cleanup = null; leave(); } screens.forEach(s => $('#' + s).classList.toggle('hide', s !== id)); window.scrollTo(0, 0); }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const to = g.dataset.go; if (to === 'login') { S.me = null; show('sLogin'); } else if (to === 'home') goHome(); });
 
 /* 登入 */
-const seatPad = $('#seatPad');
-seatPad.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].map(k => `<button data-k="${k}" class="${k === '✓' ? 'ok' : k === '⌫' ? 'del' : ''}">${k}</button>`).join('');
-seatPad.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, inp = $('#inSeat'); if (k === '⌫') inp.value = inp.value.slice(0, -1); else if (k === '✓') doLogin(); else if (inp.value.length < 2) inp.value += k; });
-try { $('#inCode').value = localStorage.getItem('cm2code') || ''; } catch (e) {}
 $('#btnLogin').onclick = doLogin;
+$('#inName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doLogin(); } });
 async function doLogin() {
-  const code = $('#inCode').value.trim().toUpperCase(), seat = parseInt($('#inSeat').value, 10);
-  if (!code) return toast('請輸入班級代碼'); if (!/^[A-Z0-9_-]{1,12}$/.test(code)) return toast('班級代碼請用 1～12 個英數字、連字號或底線'); if (!(seat >= 1 && seat <= 40)) return toast('座號要在 1～40');
+  const code = CLASS, seat = cleanName($('#inName').value);
+  if (!seat) return toast('請輸入你的名字'); if (!nameOk(seat)) return toast('名字請用 1～10 個字，不要有特殊符號');
   const visit = screenVisit, button = $('#btnLogin');
   if (button.disabled) return;
   button.disabled = true;
   try { const me = await Store.login(code, seat); if (visit !== screenVisit) return; S.me = me; }
   catch (e) { return toast(e.message); }
   finally { button.disabled = false; }
-  S.code = code; S.seat = seat; S.ver = Object.hasOwn(VERSIONS, S.me.version) ? S.me.version : 'nanyi'; try { localStorage.setItem('cm2code', code); } catch (e) {}
-  ac(); S.me.pig ? goHome() : showPick(false);
+  S.code = code; S.seat = seat; S.ver = Object.hasOwn(VERSIONS, S.me.version) ? S.me.version : 'nanyi';
+  ac();
+  const today = localDay();   // 每天第一次登入記一次（連續登入天數）
+  if (S.me.acc.last !== today) { try { S.me = await Store.progress(code, seat, { day: today }); } catch (e) {} }
+  S.me.pig ? goHome() : showPick(false);
+  announceAcc();
+}
+function announceAcc() {
+  const key = 'cm2acc:' + S.seat; let seen = []; try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+  const now = accUnlocked(S.me.acc), fresh = now.filter(k => !seen.includes(k));
+  if (!fresh.length) return;
+  try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
+  if (!S.me.pig) return;
+  toast('🎉 解鎖新配件：' + fresh.map(k => ACC.find(x => x.k === k).n).join('、') + '！到「我的存錢筒」點長頸鹿換裝');
 }
 
 /* 選長頸鹿 */
@@ -795,8 +842,9 @@ $('#btnPick').onclick = async () => {
 /* 首頁 */
 function goHome() {
   show('sHome');
-  $('#whoChip').innerHTML = `${S.me.pig ? `<img class="minipig" src="${pigSrc(esc(S.me.pig))}" alt=""> ` : ''}${esc(S.code)}・${S.seat} 號`;
+  $('#whoChip').innerHTML = `${S.me.pig ? `<img class="minipig" src="${pigSrc(esc(S.me.pig))}" alt=""> ` : ''}${esc(S.seat)}`;
   $('#coinNum').textContent = S.me.coins;
+  { let d = ''; try { d = localStorage.getItem('cm2day:' + S.seat) || ''; } catch (e) {} $('#sleepCorner').classList.toggle('hide', d === localDay()); }
   { const nw = weakList().length; $('#btnWeak').textContent = '多次錯題區' + (nw ? `（${nw}）` : ''); }
   $('#verTabs').innerHTML = Object.entries(VERSIONS).map(([k, v]) => `<button class="tab ${k === S.ver ? 'on' : ''}" data-v="${k}">${v.name}版</button>`).join('');
   const units = VERSIONS[S.ver].units;
@@ -1975,7 +2023,20 @@ function startKart() {
 }
 
 /* ===== 存錢筒 ===== */
-function pigArt() { return `<div class="pigwrap"><img src="${pigSrc(PIGS.some(p => p[0] === S.me.pig) ? S.me.pig : 'pink')}" alt="長頸鹿撲滿"><div class="pile" id="pile"></div></div>`; }
+const accImgs = wear => ACC.filter(x => wear.includes(x.k)).map(x => `<img src="img/a_${x.k}.webp" alt="" style="${x.css}">`).join('');
+function pigArt() { return `<div class="pigwrap"><img src="${pigSrc(PIGS.some(p => p[0] === S.me.pig) ? S.me.pig : 'pink')}" alt="長頸鹿撲滿"><div class="accs" id="accs">${accImgs(S.me.acc.wear)}</div><div class="pile" id="pile"></div></div>`; }
+function renderDress() {
+  const a = S.me.acc; $('#accs') && ($('#accs').innerHTML = accImgs(a.wear));
+  $('#dressBar').innerHTML = ACC.map(x => { const open = x.ok(a), on = a.wear.includes(x.k); return `<button data-k="${x.k}" class="${open ? (on ? 'on' : '') : 'lock'}"><img src="img/a_${x.k}.webp" alt="">${open ? esc(x.n) + (on ? ' ✓' : '') : '🔒 ' + esc(x.n)}<div class="muted" style="font-size:12px;font-weight:600">${open ? (on ? '點一下脫掉' : '點一下戴上') : esc(x.need)}</div></button>`; }).join('');
+}
+$('#pigbox').addEventListener('click', () => { const b = $('#dressBar'); b.classList.toggle('hide'); $('#dressTip').classList.toggle('hide', !b.classList.contains('hide')); renderDress(); });
+$('#dressBar').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return; const x = ACC.find(y => y.k === b.dataset.k), a = S.me.acc;
+  if (!x.ok(a)) return toast('還不能戴喔：' + x.need + '就解鎖！');
+  const wear = a.wear.includes(x.k) ? a.wear.filter(k => k !== x.k) : [...a.wear, x.k], visit = screenVisit;
+  try { const me = await Store.progress(S.code, S.seat, { wear }); if (visit !== screenVisit) return; S.me = me; sfx.coin(); } catch (er) { return toast('存檔失敗：' + er.message); }
+  renderDress();
+});
 const pileN = t => Math.min(70, Math.max(0, Math.ceil(t / 5)));
 const pilePos = i => { const r = Math.floor(i / 9), c = i % 9; return [33 + c * 5.6 + (r % 2 ? 2.8 : 0) + ((i * 37) % 7 - 3) * .35, 86 - r * 2.7 + ((i * 53) % 5 - 2) * .3]; };
 function renderPile(t, anim) { const p = $('#pile'); if (!p) return; const n = pileN(t); while (p.children.length > n) p.lastChild.remove(); while (p.children.length < n) { const [x, y] = pilePos(p.children.length); p.insertAdjacentHTML('beforeend', `<svg class="pcoin ${anim ? 'new' : ''}" viewBox="0 0 40 40" style="left:${x}%;top:${y}%"><use href="#coin" width="40" height="40"/></svg>`); } }
@@ -1995,6 +2056,7 @@ async function openPiggy(before = S.me.coins, add = 0) {
     if (visit !== screenVisit) return;
     S.me = me; before = me.coins;
   }
+  $('#dressBar').classList.add('hide'); $('#dressTip').classList.remove('hide');
   $('#pigbox').innerHTML = pigArt(); $('#pigNote').textContent = add ? `存入 ${add} 枚金幣！` : '';
   const total = S.me.coins; let shown = before; renderPile(before, false); $('#pigTotal').textContent = shown;
   const setProg = v => $('#pigProg').style.width = Math.min(100, v / GOAL * 100) + '%'; setProg(before);
@@ -2045,24 +2107,30 @@ $('#btnSpeed').onclick = () => {
 /* ===== 排行榜 ===== */
 $('#btnRank').onclick = async () => {
   show('sRank'); let list = []; try { list = await Store.rank(S.code); } catch (e) { toast(e.message); }
-  const row = (arr, f, unit) => '<tr><th>名次</th><th>座號</th><th>' + unit + '</th></tr>' + arr.slice(0, 15).map((s, k) => `<tr ${s.seat === S.seat ? 'style="background:#FFF6D1;font-weight:800"' : ''}><td>${['🥇', '🥈', '🥉'][k] || k + 1}</td><td>${+s.seat} 號</td><td class="num">${+f(s)}</td></tr>`).join('');
-  $('#rSpeed').innerHTML = row(list.filter(s => s.best > 0).sort((a, b) => b.best - a.best), s => s.best, '答對題數');
-  $('#rCoin').innerHTML = row(list.filter(s => s.earned > 0).sort((a, b) => b.earned - a.earned), s => s.earned, '金幣');
+  const byName = (a, b) => String(a.seat).localeCompare(String(b.seat), 'zh-Hant');
+  const row = (arr, f, unit) => {
+    let rk = 0; return '<tr><th>名次</th><th>名字</th><th>' + unit + '</th></tr>' + arr.map((s, k) => { if (!k || f(s) !== f(arr[k - 1])) rk = k + 1; return `<tr ${s.seat === S.seat ? 'style="background:#FFF6D1;font-weight:800"' : ''}><td>${['🥇', '🥈', '🥉'][rk - 1] || rk}</td><td>${esc(s.seat)}</td><td class="num">${+f(s)}</td></tr>`; }).join('');
+  };
+  const coin = list.slice().sort((a, b) => b.earned - a.earned || byName(a, b)), speed = list.filter(s => s.best > 0).sort((a, b) => b.best - a.best || byName(a, b));
+  const me = coin.findIndex(s => s.seat === S.seat), mine = me >= 0 ? coin.filter(s => s.earned > coin[me].earned).length + 1 : 0;
+  $('#rMine').textContent = me >= 0 ? `你現在是全班第 ${mine} 名，累積 ${+coin[me].earned} 枚金幣！` : '';
+  $('#rCoin').innerHTML = coin.length ? row(coin, s => s.earned, '累積金幣') : '<tr><td class="muted">還沒有人上榜</td></tr>';
+  $('#rSpeed').innerHTML = speed.length ? row(speed, s => s.best, '答對題數') : '<tr><td class="muted">還沒有人挑戰</td></tr>';
 };
 
 /* ===== 老師端 ===== */
-$('#btnTeacher').onclick = () => { show('sTeacher'); $('#tLogin').classList.remove('hide'); $('#tPanel').classList.add('hide'); $('#tCode').value = $('#inCode').value; };
+$('#btnTeacher').onclick = () => { show('sTeacher'); $('#tLogin').classList.remove('hide'); $('#tPanel').classList.add('hide'); };
 $('#btnTLogin').onclick = () => teacherLoad(true);
 async function teacherLoad(first) {
-  const code = $('#tCode').value.trim().toUpperCase(), pin = $('#tPin').value.trim(); let d;
+  const code = CLASS, pin = $('#tPin').value.trim(); let d;
   try { d = await Store.teacher(code, pin); } catch (e) { return toast(e.message); }
   S.code = code; S.pin = pin; $('#tLogin').classList.add('hide'); $('#tPanel').classList.remove('hide');
-  $('#tRedeem').innerHTML = d.redeems.length ? d.redeems.map(r => `<div class="row" style="justify-content:space-between;border-bottom:2px solid #F7E6EE;padding:8px 0"><b>${+r.seat} 號 申請兌換 350 枚</b><span><button class="btn mint sm" data-ok="${esc(r.id)}">確認兌換</button> <button class="btn ghost sm" data-no="${esc(r.id)}">退回</button></span></div>`).join('') : '<p class="muted">目前沒有</p>';
-  const rows = d.students.sort((a, b) => a.seat - b.seat);
-  $('#tTable').innerHTML = '<tr><th>座號</th><th>目前金幣</th><th>累積金幣</th><th>速算最佳</th><th>星星總數</th></tr>' + (rows.length ? rows.map(s => `<tr><td>${+s.seat}</td><td class="num">${+s.coins}${s.coins >= GOAL ? ' 🎁' : ''}</td><td class="num">${+s.earned}</td><td class="num">${+s.best}</td><td class="num">${+s.stars}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">還沒有學生登入</td></tr>');
+  $('#tRedeem').innerHTML = d.redeems.length ? d.redeems.map(r => `<div class="row" style="justify-content:space-between;border-bottom:2px solid #F7E6EE;padding:8px 0"><b>${esc(r.seat)} 申請兌換 350 枚</b><span><button class="btn mint sm" data-ok="${esc(r.id)}">確認兌換</button> <button class="btn ghost sm" data-no="${esc(r.id)}">退回</button></span></div>`).join('') : '<p class="muted">目前沒有</p>';
+  const rows = d.students.sort((a, b) => String(a.seat).localeCompare(String(b.seat), 'zh-Hant'));
+  $('#tTable').innerHTML = '<tr><th>名字</th><th>目前金幣</th><th>累積金幣</th><th>速算最佳</th><th>星星總數</th></tr>' + (rows.length ? rows.map(s => `<tr><td>${esc(s.seat)}</td><td class="num">${+s.coins}${s.coins >= GOAL ? ' 🎁' : ''}</td><td class="num">${+s.earned}</td><td class="num">${+s.best}</td><td class="num">${+s.stars}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">還沒有學生登入</td></tr>');
 }
 $('#tRedeem').addEventListener('click', async e => { const b = e.target.closest('[data-ok],[data-no]'); if (!b) return; try { await Store.decide(S.code, S.pin, b.dataset.ok || b.dataset.no, !!b.dataset.ok); toast(b.dataset.ok ? '已兌換，扣 350 枚' : '已退回'); } catch (er) { toast(er.message); } teacherLoad(); });
-$('#btnCreate').onclick = async () => { const code = $('#nCode').value.trim().toUpperCase(); if (!/^[A-Z0-9_-]{1,12}$/.test(code)) return toast('班級代碼請用 1～12 個英數字、連字號或底線'); if (!$('#nPin').value.trim()) return toast('代碼和密碼都要填'); try { await Store.create($('#aKey').value.trim(), code, $('#nName').value.trim() || code, $('#nPin').value.trim()); toast('班級建立好了！'); $('#tCode').value = code; } catch (e) { toast(e.message); } };
+$('#btnCreate').onclick = async () => { const code = CLASS; if (!$('#nPin').value.trim()) return toast('老師密碼要填'); try { await Store.create($('#aKey').value.trim(), code, $('#nName').value.trim() || code, $('#nPin').value.trim()); toast('班級建立好了！'); $('#tCode').value = code; } catch (e) { toast(e.message); } };
 
 $('#btnImp').onclick = async () => {
   const codes = $('#impTxt').value.split(/\s+/).filter(Boolean); if (!codes.length) return toast('請先貼上成績碼');
@@ -2073,6 +2141,15 @@ try { $('#apiUrl').value = localStorage.getItem('cm2api') || ''; } catch (e) {}
 $('#btnApi').onclick = async () => { const v = $('#apiUrl').value.trim(); try { v ? localStorage.setItem('cm2api', v) : localStorage.removeItem('cm2api'); } catch (e) {} await Store.reconnect(); toast(Store.cloud ? '連上雲端了！' : '目前使用本機模式'); };
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 Store.init();
+$('#sleepCorner').onclick = () => { toast('zzz… 先做一關數學，就能叫醒我囉！'); };
+{ // 太久沒操作：長頸鹿睡著（只在首頁／存錢筒／排行榜，不打斷闖關）
+  const ov = $('#sleepOv'), IDLE = Math.max(1, +CFG.sleepMinutes || 3) * 60000; let lastAct = Date.now();
+  const wake = () => { ov.classList.add('hide'); lastAct = Date.now(); };
+  ov.onclick = wake;
+  ['pointerdown', 'keydown', 'touchstart'].forEach(t => document.addEventListener(t, ev => { if (ov.classList.contains('hide')) lastAct = Date.now(); else if (t === 'keydown') wake(); }, true));
+  setInterval(() => { if (!ov.classList.contains('hide') || !S.me) return; if (Date.now() - lastAct > IDLE && ['sHome', 'sPiggy', 'sRank'].some(id => !$('#' + id).classList.contains('hide'))) ov.classList.remove('hide'); }, 5000);
+  window.__idleCheck = () => { lastAct = 0; };
+}
 
 /* ===== 老師：教學影片設定 ===== */
 (function () {
