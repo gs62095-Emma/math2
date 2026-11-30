@@ -62,7 +62,7 @@ h2{font-size:30px;margin:4px 0 10px;line-height:1.15}
 .candy::after{content:"";position:absolute;top:14px;left:18px;width:20px;height:12px;border-radius:50%;background:rgba(255,255,255,.65);transform:rotate(-30deg)}
 .node:hover .candy{transform:scale(1.07) rotate(-4deg)}
 .node .nm{font-size:15px;font-weight:800;line-height:1.2;background:rgba(255,255,255,.85);border-radius:12px;padding:3px 8px;max-width:150px}
-.stars{font-size:18px;letter-spacing:1px;color:#E8B100;min-height:22px}
+.stars{font-size:15px;letter-spacing:0;color:#E8B100;min-height:22px}
 .stars i{font-style:normal;color:#E6D9C9}
 .homebtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
 @media(max-width:700px){.nodes{grid-template-columns:repeat(2,minmax(0,1fr))}.homebtns{grid-template-columns:1fr}.candy{width:74px;height:74px}}
@@ -86,7 +86,7 @@ h2{font-size:30px;margin:4px 0 10px;line-height:1.15}
 .btn.big{display:block;width:100%;margin:10px 0;padding:14px;font-size:24px}.btn.big small{font-size:16px;font-weight:700}
 .wrow{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:2px solid #F7E6EE;padding:10px 0;text-align:left}
 .wcnt{background:#FFE0E0;color:#C2335B;border-radius:999px;padding:4px 12px;font-weight:800;white-space:nowrap}
-.stars.w{font-size:13px;min-height:16px;color:#E8B100}.stars.w i{font-style:normal;color:#E6D9C9}
+.stars.w{font-size:12px;min-height:16px;color:#E8B100}.stars.w i{font-style:normal;color:#E6D9C9}
 .pigwrap{position:relative;width:min(260px,70vw);margin:0 auto}
 .pigwrap img{width:100%;display:block}
 .pile{position:absolute;inset:0;pointer-events:none}
@@ -592,7 +592,7 @@ const G = {
   time: [
     () => { const h = R(1, 12), m = pick([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, R(1, 59)]); const f = (H, M) => `${H} 時 ${M} 分`; const ops = [f(h, (m + 5) % 60), f(((Math.round(m / 5) % 12) || 12), (h % 12) * 5), f(h % 12 + 1, m), f(h, (m + 30) % 60)]; return { q: '鐘面上是幾時幾分？', art: svgClock(h, m), kind: 'choice', a: f(h, m), c: opts(f(h, m), [...ops]) }; },
     () => { const h = R(1, 11), m = pick([10, 15, 20, 25, 30, 35, 40, 45, 50]); return { q: `轉動分針（粉紅色長針），撥到 <b>${h} 時 ${m} 分</b>`, kind: 'clock', h, a: m }; },
-    () => { const h = R(7, 10), k = R(2, 5); return { q: `上午 ${h} 時開始玩，到上午 ${h + k > 12 ? h + k - 12 : h + k} 時${h + k >= 12 ? '（中午以後）' : ''}結束，經過了幾小時？`, kind: 'input', a: k }; },
+    () => { const h = R(7, 10), k = R(2, 5); return { q: `上午 ${h} 時開始玩，到${h + k < 12 ? '上午 ' + (h + k) : h + k === 12 ? '中午 12' : '下午 ' + (h + k - 12)} 時結束，經過了幾小時？`, kind: 'input', a: k }; },
     () => { const s = R(1, 9); return { q: `分針從數字 12 走到數字 ${s}，經過了幾分鐘？`, kind: 'input', a: s * 5, ex: '分針走 1 大格是 5 分鐘' }; },
     () => pick([{ q: '鐘面上短短的針叫作什麼？', kind: 'choice', a: '時針', c: ['時針', '分針'] }, { q: '分針走 1 小格是幾分鐘？', kind: 'choice', a: '1 分鐘', c: ['1 分鐘', '5 分鐘', '1 小時'] }, { q: '分針走一整圈是多久？', kind: 'choice', a: '1 小時', c: ['1 分鐘', '1 小時', '12 小時'] }])
   ],
@@ -658,7 +658,7 @@ function goHome() {
   { const nw = weakList().length; $('#btnWeak').textContent = '多次錯題區' + (nw ? `（${nw}）` : ''); }
   $('#verTabs').innerHTML = Object.entries(VERSIONS).map(([k, v]) => `<button class="tab ${k === S.ver ? 'on' : ''}" data-v="${k}">${v.name}版</button>`).join('');
   const units = VERSIONS[S.ver].units;
-  $('#nodes').innerHTML = units.map((u, i) => { const st = S.me.stars[`${S.ver}-${i + 1}`] || 0, sw = S.me.stars[`${S.ver}-${i + 1}w`] || 0; return `<button class="node" data-u="${i}"><span class="candy" style="background:${CANDY[i]}">${i + 1}</span><span class="nm">${u[0]}</span><span class="stars">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>${hasWP(u[1]) ? `<span class="stars w">應用題 ${'★'.repeat(sw)}<i>${'★'.repeat(3 - sw)}</i></span>` : ''}</button>`; }).join('');
+  $('#nodes').innerHTML = units.map((u, i) => { const st = S.me.stars[`${S.ver}-${i + 1}`] || 0, sw = S.me.stars[`${S.ver}-${i + 1}w`] || 0; return `<button class="node" data-u="${i}"><span class="candy" style="background:${CANDY[i]}">${i + 1}</span><span class="nm">${u[0]}</span><span class="stars">${'★'.repeat(st)}<i>${'★'.repeat(MAXSTAR - st)}</i></span>${hasWP(u[1]) ? `<span class="stars w">應用題 ${'★'.repeat(sw)}<i>${'★'.repeat(MAXSTAR - sw)}</i></span>` : ''}</button>`; }).join('');
 }
 $('#verTabs').addEventListener('click', async e => { const b = e.target.closest('[data-v]'); if (!b) return; S.ver = b.dataset.v; S.me.version = S.ver; Store.setVer(S.code, S.seat, S.ver); goHome(); });
 $('#nodes').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; chooseLevel(+b.dataset.u); });
@@ -920,7 +920,10 @@ function genByGid(gid) {
 const plainQ = q => String(q.q).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').slice(0, 40);
 
 /* ===== 闖關（20 題練習＋4 題應用題／應用題關／錯題練習） ===== */
-const QCFG = { main: { pass: 18, s3: 22, s2: 20 }, wp: { pass: 4, s3: 6, s2: 5 } };
+const QCFG = { main: { pass: 18 }, wp: { pass: 4 } };
+const MAXSTAR = 7;
+// 練習關：18 題 1 星，之後每多對 1 題多 1 星，24 題 7 星；應用題關：4 題 1 星、5 題 4 星、6 題 7 星
+const starsOf = (mode, ok) => mode === 'wp' ? ({ 4: 1, 5: 4, 6: 7 }[ok] || (ok > 6 ? 7 : 0)) : ok >= 18 ? Math.min(7, ok - 17) : 0;
 function ansText(q) {
   if (q.kind === 'wp') return q.ex;
   if (q.kind === 'order') return q.a.join(' ＜ ');
@@ -1003,7 +1006,7 @@ function startQuiz(opts = {}) {
       stage.innerHTML = `<div class="center" style="padding:30px 0"><div style="font-size:70px">🌟</div><h2>練習完成！</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題</p><p class="muted">一次答對的題型，錯題次數會減少 1 次喔</p><button class="btn" id="bk">回多次錯題區</button></div>`;
       sfx.win(); $('#bk').onclick = openWeak; return;
     }
-    const pass = ok >= cfg.pass, stars = ok >= cfg.s3 ? 3 : ok >= cfg.s2 ? 2 : pass ? 1 : 0;
+    const pass = ok >= cfg.pass, stars = pass ? starsOf(mode, ok) : 0;
     S.ukey = `${S.ver}-${S.unit + 1}${mode === 'wp' ? 'w' : ''}`;
     stage.innerHTML = `<div class="center" style="padding:30px 0"><div style="font-size:70px">${pass ? '🎉' : '💪'}</div><h2>${pass ? '闖關成功！' : '差一點點！'}</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題　${pass ? '★'.repeat(stars) : ''}</p><p class="muted">${pass ? '去打開寶箱吧！' : `要第一次就答對 ${cfg.pass} 題以上才能過關，答錯的題型會放進「多次錯題區」讓你練習。再去拿一次鑰匙挑戰吧！`}</p><button class="btn ${pass ? 'lemon' : ''}" id="${pass ? 'goReward' : 'again'}">${pass ? '打開寶箱' : '再挑戰一次'}</button></div>`;
     if (pass) { sfx.win(); $('#goReward').onclick = () => reward(stars); } else $('#again').onclick = () => startKey();
@@ -1069,9 +1072,9 @@ async function openWeak() {
 function chooseLevel(i) {
   S.unit = i; const u = VERSIONS[S.ver].units[i];
   if (!hasWP(u[1])) { S.qmode = 'main'; return startKey(); }
-  const st = k => S.me.stars[`${S.ver}-${i + 1}${k}`] || 0, sv = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+  const st = k => S.me.stars[`${S.ver}-${i + 1}${k}`] || 0, sv = n => '★'.repeat(n) + '☆'.repeat(MAXSTAR - n);
   const m = document.createElement('div'); m.className = 'lvlmodal';
-  m.innerHTML = `<div class="card center" style="max-width:460px;width:92vw"><h2>第 ${i + 1} 關：${esc(u[0])}</h2><p class="muted">選一個關卡開始（每關都要先拿鑰匙）</p><button class="btn lemon big" data-m="main">📝 練習關<br><small>20 題練習＋4 題應用題　${sv(st(''))}</small></button><button class="btn sky big" data-m="wp">📖 應用題關<br><small>3 題短題＋3 題長題　${sv(st('w'))}</small></button><button class="btn ghost sm" data-m="x" style="margin-top:8px">取消</button></div>`;
+  m.innerHTML = `<div class="card center" style="max-width:460px;width:92vw"><h2>第 ${i + 1} 關：${esc(u[0])}</h2><p class="muted">選一個關卡開始（每關都要先拿鑰匙，滿 7 顆星後還是可以再玩）</p><button class="btn lemon big" data-m="main">📝 練習關<br><small>20 題練習＋4 題應用題　${sv(st(''))}</small></button><button class="btn sky big" data-m="wp">📖 應用題關<br><small>3 題短題＋3 題長題　${sv(st('w'))}</small></button><button class="btn ghost sm" data-m="x" style="margin-top:8px">取消</button></div>`;
   document.body.appendChild(m);
   m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b && e.target !== m) return; m.remove(); if (!b || b.dataset.m === 'x') return; S.qmode = b.dataset.m; startKey(); };
 }
@@ -1130,9 +1133,9 @@ function coinInput(A, target, done) {
 }
 function clockInput(A, q, done) {
   let m = 0;
-  A.innerHTML = `<div class="center">${svgClock(q.h, 0, 'clk')}</div><p class="center" style="font-size:22px">現在：<b class="num" id="ct">${q.h} 時 0 分</b></p><div class="row"><button class="btn ghost sm" id="mm">－1 分</button><button class="btn ghost sm" id="mp">＋1 分</button><button class="btn mint" id="chk">撥好了</button></div>`;
+  A.innerHTML = `<div class="center">${svgClock(q.h, 0, 'clk')}</div><div class="row"><button class="btn ghost sm" id="mm">－1 分</button><button class="btn ghost sm" id="mp">＋1 分</button><button class="btn mint" id="chk">撥好了</button></div>`;
   const svg = $('#clk');
-  const set = v => { m = (v + 60) % 60; svg.querySelector('.mh').setAttribute('transform', `rotate(${m * 6} 100 100)`); svg.querySelector('.hh').setAttribute('transform', `rotate(${(q.h % 12 + m / 60) * 30} 100 100)`); $('#ct').textContent = `${q.h} 時 ${m} 分`; };
+  const set = v => { m = (v + 60) % 60; svg.querySelector('.mh').setAttribute('transform', `rotate(${m * 6} 100 100)`); svg.querySelector('.hh').setAttribute('transform', `rotate(${(q.h % 12 + m / 60) * 30} 100 100)`); };
   const fromPt = e => { const r = svg.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * 200 - 100, y = (e.clientY - r.top) / r.height * 200 - 100; let a = Math.atan2(x, -y) * 180 / Math.PI; if (a < 0) a += 360; set(Math.round(a / 6) % 60); };
   let dragging = false;
   svg.addEventListener('pointerdown', e => { dragging = true; svg.setPointerCapture(e.pointerId); fromPt(e); });

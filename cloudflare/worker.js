@@ -34,7 +34,7 @@ async function applyEvents(db, code, seat, events) {
     applied++;
     if (PIGS.includes(e.pg) && (!st.pig || (ex.unlock && e.pg !== st.pig))) { if (st.pig) ex.unlock = false; st.pig = e.pg; }
     if (e.w && typeof e.w === 'object') for (const g of Object.keys(e.w).slice(0, 40)) { if (!/^[a-zA-Z0-9]{2,12}:(w[sl])?\d{1,2}$/.test(g)) continue; const n = Math.max(0, Math.min(9, (ex.weak[g] || 0) + Math.max(-9, Math.min(9, e.w[g] | 0)))); if (n) ex.weak[g] = n; else delete ex.weak[g]; }
-    if (typeof e.u === 'string' && /^(nanyi|hanlin|kangxuan)-(10|[1-9])w?$/.test(e.u)) st.stars[e.u] = Math.max(st.stars[e.u] || 0, Math.min(3, Math.max(0, e.st | 0)));
+    if (typeof e.u === 'string' && /^(nanyi|hanlin|kangxuan)-(10|[1-9])w?$/.test(e.u)) st.stars[e.u] = Math.max(st.stars[e.u] || 0, Math.min(7, Math.max(0, e.st | 0)));
     const add = Math.min(40, Math.max(0, e.a | 0)); st.coins += add; st.earned += add;      // 一次最多：寶箱 10 ＋ 卡丁車 30
     if (e.sp) st.best = Math.max(st.best, Math.min(200, Math.max(0, e.sp | 0)));
     if (e.rq && st.coins >= GOAL && !(await pendingOf(db, code, seat))) await db.prepare("INSERT INTO m2_redeems (code, seat, status) VALUES (?, ?, 'pending')").bind(code, seat).run();
