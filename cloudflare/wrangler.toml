@@ -1,0 +1,8 @@
+name = "candy-math2-api"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "candy-math2-db"
+database_id = "REPLACE_ME"

@@ -1,0 +1,38 @@
+name: 部署雲端 API（Cloudflare）
+on:
+  push:
+    branches: [main]
+    paths: ['cloudflare/**', '.github/workflows/deploy-api.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 找到或建立資料庫
+        run: |
+          ID=$(npx -y wrangler@4 d1 list --json | jq -r '.[] | select(.name=="candy-math2-db") | .uuid')
+          if [ -z "$ID" ]; then
+            npx -y wrangler@4 d1 create candy-math2-db
+            ID=$(npx -y wrangler@4 d1 list --json | jq -r '.[] | select(.name=="candy-math2-db") | .uuid')
+          fi
+          sed -i "s/REPLACE_ME/$ID/" wrangler.toml
+      - name: 建立資料表（已存在就跳過）
+        run: npx -y wrangler@4 d1 execute candy-math2-db --remote --file=schema.sql
+      - name: 上線（網址會顯示在這一步的最後）
+        run: npx -y wrangler@4 deploy
+      - name: 設定管理碼
+        env:
+          ADMIN_KEY: ${{ secrets.MATH2_ADMIN_KEY }}
+        run: |
+          if [ -n "$ADMIN_KEY" ]; then echo "$ADMIN_KEY" | npx -y wrangler@4 secret put ADMIN_KEY; else echo "沒有設定 MATH2_ADMIN_KEY，略過"; fi
