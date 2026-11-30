@@ -1348,17 +1348,18 @@ const Vid = {
 /* 播放器：host 是放播放器的容器；done(true) 代表「看懂了，做新題目」 */
 async function playLesson(id, host, done, opt = {}) {
   const L0 = LS[id]; if (!L0) { done && done(false); return; }
-  const steps = L0.f(), info = Vid.info(id); let idx = 0, timer = null, playing = true, vurl = null;
+  const steps = L0.f(), info = opt.noVideo ? null : Vid.info(id); let idx = 0, timer = null, playing = true, vurl = null;
   const faces = ['m_cheer', 'm_happy', 'm_surprised', 'm_thanks', 'm_love'];
   let media = '';
-  if (info && info.t === 'yt' && navigator.onLine !== false) media = `<div class="lvideo"><iframe src="https://www.youtube-nocookie.com/embed/${info.v}?rel=0&playsinline=1" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
-  else if (info && info.t === 'mp4') { try { const f = await Vid.getFile(id); if (f) { vurl = URL.createObjectURL(f); media = `<div class="lvideo"><video src="${vurl}" controls playsinline></video></div>`; } } catch (e) {} }
+  if (info && info.t === 'yt' && navigator.onLine !== false) media = `<div class="lvideo"><iframe src="https://www.youtube-nocookie.com/embed/${info.v}?rel=0&playsinline=1" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="muted" style="margin:0 0 6px">影片載入不了（沒網路或學校擋住 YouTube）？</p><button class="btn ghost sm" id="lAnim">改看內建動畫</button>`;
+  else if (info && info.t === 'mp4') { try { const f = await Vid.getFile(id); if (f) { vurl = URL.createObjectURL(f); media = `<div class="lvideo"><video src="${vurl}" controls playsinline></video></div><button class="btn ghost sm" id="lAnim">改看內建動畫</button>`; } } catch (e) {} }
   const box = document.createElement('div'); box.className = 'lesson' + (opt.modal ? ' modal' : '');
   box.innerHTML = `<div class="lcard"><div class="lhead">🎬 教學小影片・${esc(L0.n)}</div>${media || `<div class="lstage"><svg viewBox="0 0 600 300" id="lsvg" role="img" aria-label="教學動畫"></svg></div><div class="lsay"><span id="lface"></span><div class="bubble lbub" id="lcap"></div></div><div class="ldots" id="ldots"></div><div class="lctl"><button class="btn ghost sm" id="lPrev">◀ 上一步</button><button class="btn ghost sm" id="lPlay">⏸ 暫停</button><button class="btn ghost sm" id="lNext">下一步 ▶</button><button class="btn ghost sm" id="lRe">🔁 重播</button></div>`}<div class="row" style="margin-top:8px"><button class="btn mint" id="lDone">${opt.doneText || '看懂了！做新題目'}</button>${opt.modal ? '' : ''}</div></div>`;
   host.appendChild(box);
-  const close = ok => { clearInterval(timer); if (vurl) URL.revokeObjectURL(vurl); box.remove(); done && done(ok); };
+  let closed = false; const close = ok => { if (closed) return; closed = true; clearInterval(timer); if (vurl) URL.revokeObjectURL(vurl); box.remove(); done && done(ok); };
   $('#lDone', box).onclick = () => close(true);
-  if (media) return;
+  const toAnim = () => { if (closed) return; closed = true; clearInterval(timer); if (vurl) URL.revokeObjectURL(vurl); box.remove(); playLesson(id, host, done, { ...opt, noVideo: true }); };
+  if (media) { const la = $('#lAnim', box); la && (la.onclick = toAnim); const vd = $('video', box); vd && vd.addEventListener('error', toAnim); return; }
   const show = i => {
     idx = Math.max(0, Math.min(steps.length - 1, i)); const s = steps[idx];
     $('#lsvg', box).innerHTML = s.svg; $('#lcap', box).textContent = s.say; $('#lface', box).innerHTML = IMG(faces[idx % faces.length]);
@@ -1367,7 +1368,7 @@ async function playLesson(id, host, done, opt = {}) {
     if (idx === steps.length - 1) { stop(); $('#lPlay', box).textContent = '▶ 播放'; }
   };
   const stop = () => { playing = false; clearInterval(timer); };
-  const go = () => { playing = true; $('#lPlay', box).textContent = '⏸ 暫停'; clearInterval(timer); timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); $('#lPlay', box).textContent = '▶ 播放'; } else show(idx + 1); }, 5200); };
+  const go = () => { playing = true; $('#lPlay', box).textContent = '⏸ 暫停'; clearInterval(timer); timer = setInterval(() => { if (!box.isConnected) { clearInterval(timer); return; } if (idx >= steps.length - 1) { stop(); $('#lPlay', box).textContent = '▶ 播放'; } else show(idx + 1); }, 5200); };
   $('#lPrev', box).onclick = () => { stop(); $('#lPlay', box).textContent = '▶ 播放'; show(idx - 1); };
   $('#lNext', box).onclick = () => { stop(); $('#lPlay', box).textContent = '▶ 播放'; show(idx + 1); };
   $('#lRe', box).onclick = () => { show(0); go(); };
@@ -1648,14 +1649,14 @@ function startKart() {
     { n: '巧克力河', img: 'bg_road_choc', f: 'hue-rotate(-35deg) saturate(.55) brightness(.78)' },
     { n: '夜晚星空', img: 'bg_road_night', f: 'hue-rotate(235deg) saturate(.9) brightness(.6)' }
   ];
-  const th = THEMES[S.unit % 4], BOSS = Math.random() < .5 ? 1 : 2;
+  const th = THEMES[(+S.unit || 0) % 4], BOSS = Math.random() < .5 ? 1 : 2;
   const load = src => { const i = new Image(); i.src = src; return i; };
   const rimg = load(IU(th.img)); let rfall = false; rimg.onerror = () => { if (!rfall) { rfall = true; rimg.src = IU('bg_road'); } };
   const rfilter = () => rfall ? th.f : 'none';
   const sCoin = load(IU('g_coin')), sJelly = load(IU('g_jelly')), kimg = load(IU('kart')), sKing = load(IU('g_jelly'));
   const ok = i => i.complete && i.naturalWidth;
   const LX = [.29, .5, .705], laneX = l => W * LX[l];
-  let lane = 1, px = 0, objs = [], coins = 0, timeLeft = 60, running = false, last = 0, spin = 0, spawnT = 0, scroll = 0, raf = 0, tick = null, over = false;
+  let started = false, paused = false, lane = 1, px = 0, objs = [], coins = 0, timeLeft = 60, running = false, last = 0, spin = 0, spawnT = 0, scroll = 0, raf = 0, tick = null, over = false;
   let inv = 0, boost = 0, magnet = 0, slow = 0, evT = 12, evMode = null, evLeft = 0, evAcc = 0, evStep = 0, gateDone = 0, gate = null, powT = 6, waveT = 0, bossHit = false, bossOn = false, banner = { t: 0, s: '' }, pops = [];
   $('#kCoins').textContent = 0; $('#kTime').textContent = 60; $('#kTime').classList.remove('hurry'); $('#kStart').innerHTML = START_HTML; $('#kStart').classList.remove('hide');
   const say = (s, t = 2) => banner = { t, s };
@@ -1663,14 +1664,14 @@ function startKart() {
   const move = d => { if (!running) return; lane = Math.max(0, Math.min(2, lane + d)); };
   $('#kL').onpointerdown = e => { e.preventDefault(); move(-1); }; $('#kR').onpointerdown = e => { e.preventDefault(); move(1); };
   const key = e => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
-    else if ((e.key === ' ' || e.key === 'Enter') && !running && !over && !$('#kStart').classList.contains('hide')) { e.preventDefault(); const g = $('#btnKGo'); g && g.click(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) move(e.key === 'ArrowLeft' ? -1 : 1); }
+    else if ((e.key === ' ' || e.key === 'Enter') && !started && !over && !e.repeat) { e.preventDefault(); const g = $('#btnKGo'); g && g.click(); }
   };
   document.addEventListener('keydown', key);
-  let sx = null; cv.onpointerdown = e => sx = e.clientX; cv.onpointerup = e => { if (sx === null) return; const dx = e.clientX - sx; if (Math.abs(dx) > 30) move(dx > 0 ? 1 : -1); else move(e.clientX - cv.getBoundingClientRect().left < W / 2 ? -1 : 1); sx = null; };
+  let sx = null; cv.onpointerdown = e => { if (sx === null) sx = e.clientX; }; cv.onpointercancel = () => sx = null; cv.onpointerup = e => { if (sx === null) return; const dx = e.clientX - sx; if (Math.abs(dx) > 30) move(dx > 0 ? 1 : -1); else move(e.clientX - cv.getBoundingClientRect().left < W / 2 ? -1 : 1); sx = null; };
   function gateQ() {
-    const key = VERSIONS[S.ver].units[S.unit][1], gens = gensFor(key) || [];
-    for (let i = 0; i < 60; i++) {
+    const key = (VERSIONS[S.ver].units[S.unit] || [])[1], gens = (key && gensFor(key)) || [];
+    for (let i = 0; gens.length && i < 60; i++) {
       const q = pick(gens)(); if (q.kind !== 'input' || typeof q.a !== 'number' || q.art) continue;
       const d = document.createElement('div'); d.innerHTML = q.q; const t = d.textContent.replace(/\s+/g, ' ').trim(); if (t && t.length <= 26) return { t, a: q.a };
     }
@@ -1765,10 +1766,14 @@ function startKart() {
     raf = requestAnimationFrame(frame);
   }
   px = laneX(1); raf = requestAnimationFrame(frame);
+  const tickFn = () => { timeLeft--; $('#kTime').textContent = timeLeft; if (timeLeft <= 10) { $('#kTime').classList.add('hurry'); tone(880, .05, 'square', .05); } if (timeLeft <= 0) end(); };
   $('#btnKGo').onclick = () => {
+    if (started || over) return; started = true;
     $('#kStart').classList.add('hide'); running = true; ac(); bgmStart(); say('🌈 ' + th.n, 2);
-    tick = setInterval(() => { timeLeft--; $('#kTime').textContent = timeLeft; if (timeLeft <= 10) { $('#kTime').classList.add('hurry'); tone(880, .05, 'square', .05); } if (timeLeft <= 0) end(); }, 1000);
+    tick = setInterval(tickFn, 1000);
   };
+  const vis = () => { if (!started || over) return; if (document.hidden) { if (running) { running = false; paused = true; clearInterval(tick); bgmStop(); } } else if (paused) { paused = false; running = true; last = 0; musicOn && bgmStart(); tick = setInterval(tickFn, 1000); say('繼續！', 1); } };
+  document.addEventListener('visibilitychange', vis);
   $('#btnMute').onclick = () => { musicOn = !musicOn; $('#btnMute').textContent = '音樂：' + (musicOn ? '開' : '關'); musicOn && running ? bgmStart() : bgmStop(); };
   function end() {
     running = false; over = true; clearInterval(tick); bgmStop(); sfx.win();
@@ -1778,7 +1783,7 @@ function startKart() {
     box.innerHTML = `<div><div class="face">${IMG(beat ? 'm_dance' : 'm_happy')}</div><div class="msg">時間到！</div>${beat ? '<p style="font-size:22px">🎉 打敗大魔王，額外 +20 枚金幣！</p>' : ''}<p style="font-size:22px">吃到 <b class="num">${coins}</b> 枚 × 0.1 ≈ <b class="num">${bonus}</b> 枚<br>寶箱 <b class="num">${pending.reward}</b> 枚 ＋ 卡丁車 <b class="num">${bonus}</b> 枚</p><button class="btn lemon" id="toPig">存進存錢筒！</button></div>`;
     $('#toPig').onclick = () => saveAndPiggy(pending.reward + bonus);
   }
-  cleanup = () => { running = false; cancelAnimationFrame(raf); clearInterval(tick); bgmStop(); ro.disconnect(); document.removeEventListener('keydown', key); $('#kStart').innerHTML = START_HTML; };
+  cleanup = () => { running = false; cancelAnimationFrame(raf); clearInterval(tick); bgmStop(); ro.disconnect(); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', vis); $('#kStart').innerHTML = START_HTML; };
 }
 
 /* ===== 存錢筒 ===== */
