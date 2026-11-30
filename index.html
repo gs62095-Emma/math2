@@ -922,8 +922,7 @@ const plainQ = q => String(q.q).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').sli
 /* ===== 闖關（20 題練習＋4 題應用題／應用題關／錯題練習） ===== */
 const QCFG = { main: { pass: 18 }, wp: { pass: 4 } };
 const MAXSTAR = 7;
-// 練習關：18 題 1 星，之後每多對 1 題多 1 星，24 題 7 星；應用題關：4 題 1 星、5 題 4 星、6 題 7 星
-const starsOf = (mode, ok) => mode === 'wp' ? ({ 4: 1, 5: 4, 6: 7 }[ok] || (ok > 6 ? 7 : 0)) : ok >= 18 ? Math.min(7, ok - 17) : 0;
+// 星星：每完整玩完一次（過關→開寶箱→卡丁車→金幣存進存錢筒）得 1 顆，最多 7 顆，滿了還能繼續玩
 function ansText(q) {
   if (q.kind === 'wp') return q.ex;
   if (q.kind === 'order') return q.a.join(' ＜ ');
@@ -1006,9 +1005,9 @@ function startQuiz(opts = {}) {
       stage.innerHTML = `<div class="center" style="padding:30px 0"><div style="font-size:70px">🌟</div><h2>練習完成！</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題</p><p class="muted">一次答對的題型，錯題次數會減少 1 次喔</p><button class="btn" id="bk">回多次錯題區</button></div>`;
       sfx.win(); $('#bk').onclick = openWeak; return;
     }
-    const pass = ok >= cfg.pass, stars = pass ? starsOf(mode, ok) : 0;
+    const pass = ok >= cfg.pass, stars = pass ? 1 : 0;
     S.ukey = `${S.ver}-${S.unit + 1}${mode === 'wp' ? 'w' : ''}`;
-    stage.innerHTML = `<div class="center" style="padding:30px 0"><div style="font-size:70px">${pass ? '🎉' : '💪'}</div><h2>${pass ? '闖關成功！' : '差一點點！'}</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題　${pass ? '★'.repeat(stars) : ''}</p><p class="muted">${pass ? '去打開寶箱吧！' : `要第一次就答對 ${cfg.pass} 題以上才能過關，答錯的題型會放進「多次錯題區」讓你練習。再去拿一次鑰匙挑戰吧！`}</p><button class="btn ${pass ? 'lemon' : ''}" id="${pass ? 'goReward' : 'again'}">${pass ? '打開寶箱' : '再挑戰一次'}</button></div>`;
+    stage.innerHTML = `<div class="center" style="padding:30px 0"><div style="font-size:70px">${pass ? '🎉' : '💪'}</div><h2>${pass ? '闖關成功！' : '差一點點！'}</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題</p><p class="muted">${pass ? '去打開寶箱、玩完卡丁車、把金幣存進存錢筒，就會得到 1 顆星！' : `要第一次就答對 ${cfg.pass} 題以上才能過關，答錯的題型會放進「多次錯題區」讓你練習。再去拿一次鑰匙挑戰吧！`}</p><button class="btn ${pass ? 'lemon' : ''}" id="${pass ? 'goReward' : 'again'}">${pass ? '打開寶箱' : '再挑戰一次'}</button></div>`;
     if (pass) { sfx.win(); $('#goReward').onclick = () => reward(stars); } else $('#again').onclick = () => startKey();
   };
   function overlay(face, msg, body, btn, fn) {
@@ -1226,7 +1225,7 @@ const pilePos = i => { const r = Math.floor(i / 9), c = i % 9; return [33 + c * 
 function renderPile(t, anim) { const p = $('#pile'); if (!p) return; const n = pileN(t); while (p.children.length > n) p.lastChild.remove(); while (p.children.length < n) { const [x, y] = pilePos(p.children.length); p.insertAdjacentHTML('beforeend', `<svg class="pcoin ${anim ? 'new' : ''}" viewBox="0 0 40 40" style="left:${x}%;top:${y}%"><use href="#coin" width="40" height="40"/></svg>`); } }
 async function saveAndPiggy(add) {
   const before = S.me.coins;
-  try { S.me = await Store.progress(S.code, S.seat, { unit: S.ukey || `${S.ver}-${S.unit + 1}`, stars: pending.stars, addCoins: add }); } catch (e) { toast('存檔失敗：' + e.message); S.me.coins += add; }
+  try { S.me = await Store.progress(S.code, S.seat, { unit: S.ukey || `${S.ver}-${S.unit + 1}`, stars: Math.min(MAXSTAR, ((S.me.stars && S.me.stars[S.ukey]) || 0) + 1), addCoins: add }); } catch (e) { toast('存檔失敗：' + e.message); S.me.coins += add; }
   openPiggy(before, add);
 }
 async function openPiggy(before = S.me.coins, add = 0) {
