@@ -84,12 +84,48 @@ async function applyEvents(db, code, seat, events) {
     }
     const ok = await commit(db, row, st, ex, guarded => {
       const writes = fresh.map(e => guarded('INSERT INTO m2_events (id, code, seat) SELECT ?, ?, ? WHERE /*current*/', e.i, code, seat));
+      writes.push(...hwWrites(db, code, seat, fresh, guarded));
       if (requested) writes.push(guarded("INSERT INTO m2_redeems (code, seat, status) SELECT ?, ?, 'pending' WHERE /*current*/", code, seat));
       return writes;
     });
     if (ok) return fresh.length;
   }
   throw new Error('資料正在更新');
+}
+
+// ---- 老師作業 ----
+const txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+function cleanItems(arr) {
+  if (!Array.isArray(arr) || !arr.length || arr.length > 60) return null;
+  const out = [];
+  for (const it of arr) {
+    if (it && typeof it.b === 'string' && /^[nhk]\d{1,2}-\d{2}$/.test(it.b) && /^[a-zA-Z0-9]{2,12}:(w[sl])?\d{1,2}$/.test(String(it.g)) && Number.isInteger(it.s) && it.s >= 0 && it.s < 4294967296) out.push({ b: it.b, g: it.g, s: it.s });
+    else if (it && it.c && typeof it.c === 'object') {
+      const c = it.c, k = c.k;
+      if (!['choice', 'input', 'wp'].includes(k)) return null;
+      const q = txt(c.q, 300); if (!q) return null;
+      const o = { k, q, h: txt(c.h, 120) };
+      if (k === 'choice') { const ch = Array.isArray(c.c) ? c.c.map(x => txt(x, 30)).filter(Boolean).slice(0, 4) : []; if (ch.length < 2 || !ch.includes(txt(c.a, 30))) return null; o.c = ch; o.a = txt(c.a, 30); }
+      else { const n = Number(c.a); if (!Number.isInteger(n) || n < 0 || n > 9999) return null; o.a = n; o.u = txt(c.u, 6); }
+      out.push({ c: o });
+    } else return null;
+  }
+  return out;
+}
+const cleanTarget = t => Array.isArray(t) ? [...new Set(t.map(cleanSeat).filter(Boolean))].slice(0, 60) : [];
+const hwRow = r => ({ id: r.id, title: r.title, descr: r.descr, coins: !!r.coins, target: JSON.parse(r.target || '[]'), items: JSON.parse(r.items || '[]'), created: r.created });
+function hwWrites(db, code, seat, fresh, guarded) {
+  const out = [];
+  for (const e of fresh) {
+    const id = parseInt(e.hw, 10);
+    if (!id || !Array.isArray(e.hr) || !e.hr.length || e.hr.length > 60) continue;
+    const hr = e.hr.map(x => Array.isArray(x) ? [x[0] ? 1 : 0, Math.max(1, Math.min(3, x[1] | 0 || 1))] : null);
+    if (hr.includes(null)) continue;
+    const score = hr.reduce((a, x) => a + x[0], 0);
+    out.push(guarded("INSERT INTO m2_hwres (code, hw, seat, res, score, total) SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM m2_hw WHERE id=? AND code=?) AND /*current*/ ON CONFLICT (code, hw, seat) DO NOTHING",
+      code, id, seat, JSON.stringify(hr), score, hr.length, id, code));
+  }
+  return out;
 }
 
 async function applyBatches(db, code, seat, events) {
@@ -149,6 +185,52 @@ export default {
           if (!(await teacherOk(db, code, b.pin))) return err('班級代碼或老師密碼不對', 403);
           if (!seat) return err('成績碼裡的名字不對');
           return json({ ok: true, applied: await applyBatches(db, code, seat, b.events) });
+        }
+        case 'hwmine': {          // 學生：取得自己的老師作業＋自己的成績
+          if (!(await getClass(db, code))) return err('找不到這個班級代碼，請問老師');
+          if (!seat) return err('請輸入你的名字（1～10 個字）');
+          const hs = await db.prepare('SELECT * FROM m2_hw WHERE code=? ORDER BY id DESC LIMIT 60').bind(code).all();
+          const rs = await db.prepare('SELECT hw, res, score, total FROM m2_hwres WHERE code=? AND seat=?').bind(code, seat).all();
+          const mine = new Map(rs.results.map(r => [r.hw, { r: JSON.parse(r.res), score: r.score, total: r.total }]));
+          return json({ list: hs.results.map(hwRow).filter(h => !h.target.length || h.target.includes(seat)).map(h => ({ ...h, res: mine.get(h.id) || null })) });
+        }
+        case 'hwlist': {
+          if (!(await teacherOk(db, code, b.pin))) return err('班級代碼或老師密碼不對', 403);
+          const hs = await db.prepare('SELECT * FROM m2_hw WHERE code=? ORDER BY id DESC LIMIT 100').bind(code).all();
+          const cn = await db.prepare('SELECT hw, COUNT(*) n FROM m2_hwres WHERE code=? GROUP BY hw').bind(code).all();
+          const m = new Map(cn.results.map(r => [r.hw, r.n]));
+          return json({ list: hs.results.map(hwRow).map(h => ({ ...h, done: m.get(h.id) || 0 })) });
+        }
+        case 'hwsave': {
+          if (!(await teacherOk(db, code, b.pin))) return err('班級代碼或老師密碼不對', 403);
+          const h = b.hw || {}, title = txt(h.title, 40); if (!title) return err('作業要有名稱');
+          const target = cleanTarget(h.target), id = parseInt(h.id, 10) || 0;
+          if (id) {
+            const old = await db.prepare('SELECT * FROM m2_hw WHERE id=? AND code=?').bind(id, code).first(); if (!old) return err('找不到這份作業');
+            const n = await db.prepare('SELECT COUNT(*) n FROM m2_hwres WHERE hw=? AND code=?').bind(id, code).first();
+            let items = old.items;
+            if (!n.n) { const it = cleanItems(h.items); if (!it) return err('題目內容不正確'); items = JSON.stringify(it); }
+            await db.prepare('UPDATE m2_hw SET title=?, descr=?, coins=?, target=?, items=? WHERE id=? AND code=?').bind(title, txt(h.descr, 200), h.coins ? 1 : 0, JSON.stringify(target), items, id, code).run();
+            return json({ ok: true, id });
+          }
+          const it = cleanItems(h.items); if (!it) return err('請先加入題目（最多 60 題）');
+          const r = await db.prepare('INSERT INTO m2_hw (code, title, descr, coins, target, items) VALUES (?, ?, ?, ?, ?, ?)').bind(code, title, txt(h.descr, 200), h.coins ? 1 : 0, JSON.stringify(target), JSON.stringify(it)).run();
+          const row = await db.prepare('SELECT id FROM m2_hw WHERE code=? ORDER BY id DESC LIMIT 1').bind(code).first();
+          return json({ ok: true, id: row.id });
+        }
+        case 'hwdel': {
+          if (!(await teacherOk(db, code, b.pin))) return err('班級代碼或老師密碼不對', 403);
+          const id = parseInt(b.id, 10) || 0;
+          await db.batch([db.prepare('DELETE FROM m2_hwres WHERE hw=? AND code=?').bind(id, code), db.prepare('DELETE FROM m2_hw WHERE id=? AND code=?').bind(id, code)]);
+          return json({ ok: true });
+        }
+        case 'hwreport': {
+          if (!(await teacherOk(db, code, b.pin))) return err('班級代碼或老師密碼不對', 403);
+          const id = parseInt(b.id, 10) || 0;
+          const h = await db.prepare('SELECT * FROM m2_hw WHERE id=? AND code=?').bind(id, code).first(); if (!h) return err('找不到這份作業');
+          const rs = await db.prepare('SELECT seat, res, score, total, at FROM m2_hwres WHERE hw=? AND code=?').bind(id, code).all();
+          const st = await db.prepare('SELECT seat FROM m2_students WHERE code=?').bind(code).all();
+          return json({ hw: hwRow(h), results: rs.results.map(r => ({ seat: r.seat, r: JSON.parse(r.res), score: r.score, total: r.total, at: r.at })), students: st.results.map(s => s.seat) });
         }
         case 'rank': {
           const r = await db.prepare('SELECT seat, best, earned FROM m2_students WHERE code=?').bind(code).all();

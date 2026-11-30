@@ -24,7 +24,7 @@ jobs:
       - name: 只放網站需要的檔案
         run: |
           mkdir site
-          cp index.html sw.js config.js manifest.webmanifest icon-*.png pig-*.webp site/ && cp -r img site/img
+          cp index.html sw.js config.js bank.js manifest.webmanifest icon-*.png pig-*.webp site/ && cp -r img site/img
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
