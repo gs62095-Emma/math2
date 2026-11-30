@@ -136,6 +136,7 @@ h2{font-size:30px;margin:4px 0 10px;line-height:1.15}
 .hole{position:relative;height:110px;overflow:hidden}
 .hole::after{content:"";position:absolute;left:8%;right:8%;bottom:0;height:34px;border-radius:50%;background:#6B4A3A;box-shadow:inset 0 8px 0 #4A3126}
 .mole{position:absolute;left:50%;bottom:-110px;width:92px;height:100px;margin-left:-46px;transition:bottom .18s ease-out;z-index:1;background:none}
+.hole::after{display:none}
 .mole.up{bottom:6px}
 .mole .tag{position:absolute;top:26px;left:0;right:0;text-align:center;font:800 28px "Baloo 2",sans-serif;color:#fff;text-shadow:0 2px 0 #7A4E3A}
 .balloon{position:absolute;bottom:-140px;width:96px;height:130px;background:none;touch-action:manipulation}
@@ -182,6 +183,39 @@ th,td{padding:8px 6px;border-bottom:2px solid #F7E6EE;text-align:center}
 th{background:var(--soft)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:10px 20px;z-index:200;font-weight:700}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 軟糖玩具風 */
+body{background:var(--bg) url(img/bg_tile.webp) center/560px}
+#floaties{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#floaties span{position:absolute;bottom:-60px;opacity:.55;animation:flo linear infinite}
+@keyframes flo{to{transform:translateY(-115vh) translateX(30px) rotate(25deg)}}
+.btn,.tab,.choices button,.pick{transition:transform .18s cubic-bezier(.34,1.8,.5,1),box-shadow .1s}
+.btn{background-image:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,0) 55%);border:3px solid rgba(255,255,255,.55)}
+.btn:hover,.choices button:hover,.tab:hover{transform:scale(1.04)}
+.btn:active,.choices button:active{transform:translateY(4px) scale(.97)}
+.choices button{background-image:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,0) 60%)}
+.map{background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)),url(img/bg_map.webp) center/cover}
+.candy.ico{background:none!important;box-shadow:none;width:96px;height:96px;position:relative;overflow:visible}
+.candy.ico::after{display:none}
+.candy.ico img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 0 rgba(74,44,63,.15))}
+.candy.ico b{position:absolute;left:-2px;top:-2px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 18px "Baloo 2",sans-serif;color:#fff;border:3px solid #fff}
+.node .nm{position:relative;z-index:2;margin-top:-8px}
+.node:hover .candy.ico{animation:wob .5s}
+@keyframes wob{25%{transform:rotate(-8deg) scale(1.08)}75%{transform:rotate(8deg) scale(1.08)}}
+.arena.grass{background:url(img/bg_grass.webp) center bottom/cover}
+.arena.sky{background:url(img/bg_sky.webp) center/cover}
+.mimg{height:120px;width:auto;display:inline-block;animation:bobm 2.4s ease-in-out infinite}
+.mimg.big{height:150px}
+@keyframes bobm{50%{transform:translateY(-6px) rotate(-2deg)}}
+.chest{width:210px;height:auto;display:block}
+.chest.popo{animation:popo .6s}
+@keyframes popo{40%{transform:scale(1.18) rotate(-3deg)}}
+.bubble{display:inline-block;background:#fff;border:3px solid var(--line);border-radius:20px;padding:4px 16px;font-weight:800;font-size:20px;position:relative;margin:2px 0 6px}
+.bubble::before{content:"";position:absolute;top:-11px;left:50%;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:var(--line)}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+.confetti i{position:absolute;top:-10px;width:10px;height:14px;border-radius:3px;font-style:normal;font-size:20px;line-height:14px;animation:cf 1.5s ease-in forwards}
+@keyframes cf{to{transform:translate(var(--dx),420px) rotate(var(--rot));opacity:.2}}
+@media (prefers-reduced-motion:reduce){.mimg{animation:none}}
 </style>
 </head>
 <body>
@@ -190,7 +224,7 @@ th{background:var(--soft)}
 
   <!-- 登入 -->
   <section id="sLogin" class="login card center">
-    <svg viewBox="0 0 200 90" width="220" aria-hidden="true"><g transform="translate(100 45)"><circle r="34" fill="#FF6FA5"/><path d="M-34 0 L-60 -18 L-60 18Z M34 0 L60 -18 L60 18Z" fill="#FFD447"/><path d="M-20 -24 Q0 -36 20 -24" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><text y="12" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" font-family="Baloo 2">2+</text></g></svg>
+    <img class="mimg big" src="img/m_happy.webp" alt="" draggable="false">
     <h2>糖果數學樂園</h2>
     <p class="muted">二年級上學期・南一／翰林／康軒</p>
     <div class="field">班級代碼<input id="inCode" maxlength="12" autocomplete="off" placeholder="例如 205A"></div>
@@ -478,6 +512,9 @@ const VERSIONS = {
   hanlin: { name: '翰林', units: [['200 以內的數', 'num200'], ['二位數的加減法', 'addsub'], ['認識公分', 'length'], ['加減應用', 'rel'], ['容量', 'capacity'], ['加減兩步驟', 'twostep'], ['乘法（一）', 'mulA'], ['時間', 'time'], ['乘法（二）', 'mulB'], ['面的大小比較', 'area']] },
   kangxuan: { name: '康軒', units: [['200 以內的數', 'num200'], ['二位數的直式加減', 'addsub'], ['長度', 'length'], ['加減關係與應用', 'rel'], ['面積的大小比較', 'area'], ['兩步驟的加減', 'twostep'], ['2、5、4、8 的乘法', 'mulA'], ['幾時幾分', 'time'], ['3、6、9、7 的乘法', 'mulB'], ['容量與重量', 'capweight']] }
 };
+const ICON = { num300: 'num', num200: 'num', addsub: 'addsub', length: 'length', rel: 'rel', capacity: 'capacity', twostep: 'twostep', mulA: 'mulA', time: 'time', mulB: 'mulB', shapes: 'shapes', area: 'area', capweight: 'capacity' };
+const IU = n => (window.IMGSRC && window.IMGSRC[n]) || `img/${n}.webp`;
+const IMG = n => `<img class="mimg" src="${IU(n)}" alt="" draggable="false">`;
 const CANDY = ['#FF6FA5', '#43CFA8', '#FFB338', '#6EC3FF', '#A685F2', '#FF8A5B', '#3CC4D6', '#F25F9A', '#7BC950', '#E879F9'];
 
 /* ===== 圖示產生 ===== */
@@ -658,15 +695,15 @@ function goHome() {
   { const nw = weakList().length; $('#btnWeak').textContent = '多次錯題區' + (nw ? `（${nw}）` : ''); }
   $('#verTabs').innerHTML = Object.entries(VERSIONS).map(([k, v]) => `<button class="tab ${k === S.ver ? 'on' : ''}" data-v="${k}">${v.name}版</button>`).join('');
   const units = VERSIONS[S.ver].units;
-  $('#nodes').innerHTML = units.map((u, i) => { const st = S.me.stars[`${S.ver}-${i + 1}`] || 0, sw = S.me.stars[`${S.ver}-${i + 1}w`] || 0; return `<button class="node" data-u="${i}"><span class="candy" style="background:${CANDY[i]}">${i + 1}</span><span class="nm">${u[0]}</span><span class="stars">${'★'.repeat(st)}<i>${'★'.repeat(MAXSTAR - st)}</i></span>${hasWP(u[1]) ? `<span class="stars w">應用題 ${'★'.repeat(sw)}<i>${'★'.repeat(MAXSTAR - sw)}</i></span>` : ''}</button>`; }).join('');
+  $('#nodes').innerHTML = units.map((u, i) => { const st = S.me.stars[`${S.ver}-${i + 1}`] || 0, sw = S.me.stars[`${S.ver}-${i + 1}w`] || 0; return `<button class="node" data-u="${i}"><span class="candy ico"><img src="${IU('i_' + (ICON[u[1]] || 'num'))}" alt="" draggable="false"><b style="background:${CANDY[i]}">${i + 1}</b></span><span class="nm">${u[0]}</span><span class="stars">${'★'.repeat(st)}<i>${'★'.repeat(MAXSTAR - st)}</i></span>${hasWP(u[1]) ? `<span class="stars w">應用題 ${'★'.repeat(sw)}<i>${'★'.repeat(MAXSTAR - sw)}</i></span>` : ''}</button>`; }).join('');
 }
 $('#verTabs').addEventListener('click', async e => { const b = e.target.closest('[data-v]'); if (!b) return; S.ver = b.dataset.v; S.me.version = S.ver; Store.setVer(S.code, S.seat, S.ver); goHome(); });
 $('#nodes').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; chooseLevel(+b.dataset.u); });
 $('#btnWeak').onclick = openWeak;
 
 /* ===== 鑰匙關：打地鼠／射氣球 隨機 ===== */
-function moleSVG(col) { return `<svg viewBox="0 0 92 100" width="92" height="100"><ellipse cx="46" cy="62" rx="40" ry="44" fill="${col}"/><circle cx="32" cy="44" r="5" fill="#4A2C3F"/><circle cx="60" cy="44" r="5" fill="#4A2C3F"/><ellipse cx="46" cy="58" rx="9" ry="6" fill="#FF8FB8"/><circle cx="20" cy="22" r="10" fill="${col}"/><circle cx="72" cy="22" r="10" fill="${col}"/></svg>`; }
-function balloonSVG(col) { return `<svg viewBox="0 0 96 130" width="96" height="130"><ellipse cx="48" cy="48" rx="40" ry="46" fill="${col}"/><ellipse cx="34" cy="30" rx="8" ry="12" fill="#fff" opacity=".5"/><path d="M44 92 h8 l-4 8z" fill="${col}"/><path d="M48 100 q-8 14 0 28" stroke="#4A2C3F" stroke-width="2" fill="none"/></svg>`; }
+function moleSVG(col) { return `<img src="img/g_mole.webp" width="92" alt="" draggable="false" style="pointer-events:none">`; }
+function balloonSVG(col) { return `<img src="img/g_balloon.webp" height="130" alt="" draggable="false" style="pointer-events:none;display:block;margin:0 auto;filter:hue-rotate(${Math.max(0, CANDY.indexOf(col)) * 36}deg)">`; }
 function startKey() {
   show('sKey');
   const u = VERSIONS[S.ver].units[S.unit];
@@ -1007,12 +1044,14 @@ function startQuiz(opts = {}) {
     }
     const pass = ok >= cfg.pass, stars = pass ? 1 : 0;
     S.ukey = `${S.ver}-${S.unit + 1}${mode === 'wp' ? 'w' : ''}`;
-    stage.innerHTML = `<div class="center" style="padding:30px 0"><div style="font-size:70px">${pass ? '🎉' : '💪'}</div><h2>${pass ? '闖關成功！' : '差一點點！'}</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題</p><p class="muted">${pass ? '去打開寶箱、玩完卡丁車、把金幣存進存錢筒，就會得到 1 顆星！' : `要第一次就答對 ${cfg.pass} 題以上才能過關，答錯的題型會放進「多次錯題區」讓你練習。再去拿一次鑰匙挑戰吧！`}</p><button class="btn ${pass ? 'lemon' : ''}" id="${pass ? 'goReward' : 'again'}">${pass ? '打開寶箱' : '再挑戰一次'}</button></div>`;
+    stage.innerHTML = `<div class="center" style="padding:30px 0"><div class="face">${IMG(pass ? 'm_dance' : 'm_cheer')}</div><h2>${pass ? '闖關成功！' : '差一點點！'}</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題</p><p class="muted">${pass ? '去打開寶箱、玩完卡丁車、把金幣存進存錢筒，就會得到 1 顆星！' : `要第一次就答對 ${cfg.pass} 題以上才能過關，答錯的題型會放進「多次錯題區」讓你練習。再去拿一次鑰匙挑戰吧！`}</p><button class="btn ${pass ? 'lemon' : ''}" id="${pass ? 'goReward' : 'again'}">${pass ? '打開寶箱' : '再挑戰一次'}</button></div>`;
     if (pass) { sfx.win(); $('#goReward').onclick = () => reward(stars); } else $('#again').onclick = () => startKey();
   };
   function overlay(face, msg, body, btn, fn) {
     const fb = document.createElement('div'); fb.className = 'feedback';
-    fb.innerHTML = `<div style="max-width:560px"><div class="face">${face}</div><div class="msg">${msg}</div>${body}<button class="btn" id="nx">${btn}</button></div>`;
+    const MM = { '😆': ['m_happy', ''], '🤔': ['m_cheer', '沒關係，再試一次！'], '📘': ['m_thanks', '我們一起來看看觀念～'], '😮': ['m_surprised', '沒關係，下次一定會！'] }[face];
+    if (face === '😆') setTimeout(() => confetti(stage), 30);
+    fb.innerHTML = `<div style="max-width:560px"><div class="face">${MM ? IMG(MM[0]) : face}</div>${MM && MM[1] ? `<div class="bubble">${MM[1]}</div>` : ''}<div class="msg">${msg}</div>${body}<button class="btn" id="nx">${btn}</button></div>`;
     stage.appendChild(fb); $('#nx').onclick = () => { fb.remove(); fn(); }; $('#nx').focus();
   }
   function judge(isOk, note) {
@@ -1149,14 +1188,29 @@ let pending = { reward: 0, stars: 0 };
 function reward(stars) {
   show('sReward');
   const n = R(5, 10); pending = { reward: n, stars };
-  $('#rewardBox').innerHTML = `<h2>打開寶箱！</h2><svg class="chest" viewBox="0 0 200 180" id="chestSvg"><rect x="20" y="80" width="160" height="90" rx="16" fill="#FF8A5B" stroke="#4A2C3F" stroke-width="5"/><rect x="88" y="100" width="24" height="30" rx="6" fill="#FFD447" stroke="#4A2C3F" stroke-width="4"/><g id="lid" style="transform-origin:30px 82px;transition:transform .5s"><path d="M20 82 Q20 30 100 30 Q180 30 180 82Z" fill="#FF6FA5" stroke="#4A2C3F" stroke-width="5"/></g></svg><div class="pigtotal"><span id="rw">?</span><span style="font-size:28px"> 枚金幣</span></div><p>接下來玩一分鐘卡丁車，還能吃更多金幣！</p><div class="row"><button class="btn" id="openBtn">打開！</button></div>`;
+  $('#rewardBox').innerHTML = `<h2>打開寶箱！</h2><img class="chest" id="chestImg" src="img/chest_closed.webp" alt="" draggable="false"><div class="pigtotal"><span id="rw">?</span><span style="font-size:28px"> 枚金幣</span></div><p>接下來玩一分鐘卡丁車，還能吃更多金幣！</p><div class="row"><button class="btn" id="openBtn">打開！</button></div>`;
   $('#openBtn').onclick = () => {
-    $('#lid').style.transform = 'rotate(-35deg)'; sfx.win();
+    $('#chestImg').src = 'img/chest_open.webp'; $('#chestImg').classList.add('popo'); confetti($('#rewardBox')); sfx.win();
     let k = 0; const t = setInterval(() => { k++; $('#rw').textContent = k; sfx.coin(); if (k >= n) clearInterval(t); }, 120);
     $('#openBtn').outerHTML = '<button class="btn mint" id="toKart">開卡丁車！</button>';
     $('#toKart').onclick = startKart;
   };
 }
+
+
+/* ===== 可愛特效 ===== */
+function confetti(root) {
+  if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'confetti'; const cols = ['#FF6FA5', '#FFD447', '#43CFA8', '#6EC3FF', '#A685F2'];
+  for (let i = 0; i < 28; i++) { const p = document.createElement('i'); p.textContent = i % 4 === 0 ? '★' : ''; p.style.cssText = `left:${R(2, 98)}%;background:${p.textContent ? 'none' : cols[i % 5]};color:${cols[i % 5]};animation-delay:${R(0, 40) / 100}s;--dx:${R(-60, 60)}px;--rot:${R(180, 720)}deg`; box.appendChild(p); }
+  root.appendChild(box); setTimeout(() => box.remove(), 1800);
+}
+(function floaties() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const f = document.createElement('div'); f.id = 'floaties'; f.setAttribute('aria-hidden', 'true'); const em = ['☁️', '⭐', '🫧', '☁️', '✨', '🫧'];
+  for (let i = 0; i < 12; i++) { const e = document.createElement('span'); e.textContent = em[i % em.length]; e.style.cssText = `left:${(i * 8.5 + R(0, 6)) % 100}%;font-size:${R(22, 44)}px;animation-duration:${R(16, 30)}s;animation-delay:-${R(0, 30)}s`; f.appendChild(e); }
+  document.body.appendChild(f);
+})();
 
 /* ===== 卡丁車（原創小遊戲） ===== */
 function startKart() {
@@ -1173,8 +1227,10 @@ function startKart() {
   const key = e => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); };
   document.addEventListener('keydown', key);
   let sx = null; cv.onpointerdown = e => sx = e.clientX; cv.onpointerup = e => { if (sx === null) return; const dx = e.clientX - sx; if (Math.abs(dx) > 30) move(dx > 0 ? 1 : -1); else move(e.clientX - cv.getBoundingClientRect().left < W / 2 ? -1 : 1); sx = null; };
+  const kimg = new Image(); kimg.src = 'img/kart.webp';
   function drawKart(x, y) {
     ctx.save(); ctx.translate(x, y); ctx.scale(1.35, 1.35); if (spin > 0) ctx.rotate(spin * 12);
+    if (kimg.complete && kimg.naturalWidth) { ctx.drawImage(kimg, -30, -36, 60, 69); ctx.restore(); return; }
     ctx.fillStyle = '#4A2C3F'; [[-26, -22], [18, -22], [-26, 14], [18, 14]].forEach(([a, b]) => { ctx.beginPath(); ctx.roundRect(a, b, 8, 16, 4); ctx.fill(); });
     ctx.fillStyle = '#FF6FA5'; ctx.beginPath(); ctx.roundRect(-20, -32, 40, 64, 16); ctx.fill();
     ctx.fillStyle = '#FFD447'; ctx.beginPath(); ctx.arc(0, 2, 13, 0, 7); ctx.fill();
