@@ -216,6 +216,27 @@ body{background:var(--bg) url(img/bg_tile.webp) center/560px}
 .confetti i{position:absolute;top:-10px;width:10px;height:14px;border-radius:3px;font-style:normal;font-size:20px;line-height:14px;animation:cf 1.5s ease-in forwards}
 @keyframes cf{to{transform:translate(var(--dx),420px) rotate(var(--rot));opacity:.2}}
 @media (prefers-reduced-motion:reduce){.mimg{animation:none}}
+
+/* 教學小影片 */
+.lesson{position:absolute;top:0;left:0;right:0;min-height:100%;background:rgba(255,243,230,.98);border-radius:30px;z-index:6;padding:10px 10px 18px;box-sizing:border-box}
+.lesson.modal{position:fixed;inset:0;min-height:0;z-index:80;border-radius:0;overflow:auto;background:#FFF3E6}
+.lcard{max-width:700px;margin:0 auto;text-align:center}
+.lhead{font-weight:800;font-size:20px;margin:4px 0 8px}
+.lstage{background:#fff;border-radius:24px;box-shadow:0 6px 0 var(--line);padding:6px}
+.lstage svg{width:100%;height:auto;max-height:40vh;display:block}
+.lin{animation:lin .5s both;transform-box:fill-box;transform-origin:center}
+@keyframes lin{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+.lsay{display:flex;align-items:center;gap:8px;justify-content:center;margin:8px 0}
+.lsay .mimg{height:84px;animation:none}
+.lbub{font-size:22px;text-align:left;max-width:520px;margin:0}
+.lbub::before{display:none}
+.ldots{display:flex;gap:8px;justify-content:center;margin:4px 0}
+.ldots span{width:14px;height:14px;border-radius:50%;background:#F1E4EA}.ldots .ok{background:var(--mint)}.ldots .now{background:var(--lemon);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--lemon)}
+.lctl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.lctl button:disabled{opacity:.4}
+.lvideo{position:relative;padding-top:56.25%;border-radius:20px;overflow:hidden;background:#000;margin-bottom:8px}
+.lvideo iframe,.lvideo video{position:absolute;inset:0;width:100%;height:100%;border:0}
+select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px solid var(--line);width:100%;background:#fff}
 </style>
 </head>
 <body>
@@ -257,6 +278,13 @@ body{background:var(--bg) url(img/bg_tile.webp) center/560px}
     <div id="tPanel" class="hide">
       <div class="card" style="margin-bottom:14px"><h2>等待確認的兌換</h2><div id="tRedeem"></div></div>
       <div class="card" style="margin-bottom:14px"><h2>匯入成績碼</h2><p class="muted">學生離線玩完，把成績碼貼在這裡（可以一次貼很多組，用換行隔開）</p><textarea id="impTxt" rows="3" placeholder="M2-…"></textarea><div class="row" style="margin-top:8px"><button class="btn sky sm" id="btnImp">匯入</button></div></div>
+      <div class="card" style="margin-bottom:14px"><h2>教學影片設定</h2>
+        <p class="muted">學生同一題錯到第 2 次，會看到「教學小影片」。預設是內建動畫（有字幕、沒有聲音）；你也可以換成自己的 YouTube 連結或 mp4。自己的影片只存在這台裝置的瀏覽器，要讓每台電腦都用，請把連結寫進 config.js 的 videos。</p>
+        <div class="field"><select id="vSel"></select></div>
+        <p class="muted" id="vState"></p>
+        <div class="field"><input id="vUrl" placeholder="貼上 YouTube 連結" style="font-size:15px;letter-spacing:0"></div>
+        <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sky sm" id="vSaveUrl">儲存連結</button><label class="btn lemon sm" style="cursor:pointer">上傳 mp4<input type="file" id="vFile" accept="video/*" hidden></label><button class="btn ghost sm" id="vPrev">預覽</button><button class="btn ghost sm" id="vDel">改回內建動畫</button></div>
+      </div>
       <div class="card"><h2>全班狀況</h2><div style="overflow-x:auto"><table id="tTable"></table></div></div>
     </div>
   </section>
@@ -372,7 +400,7 @@ const PIGS = [['yellow', '小黃'], ['pink', '小粉'], ['blue', '小藍'], ['pu
 const GOAL = 350;              // 兌換禮物標準
 
 /* ===== 小工具 ===== */
-const $ = s => document.querySelector(s);
+const $ = (s, r = document) => r.querySelector(s);
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[R(0, a.length - 1)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -956,6 +984,397 @@ function genByGid(gid) {
 }
 const plainQ = q => String(q.q).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').slice(0, 40);
 
+/* ===== 教學小影片（動畫＋字幕，無聲音） ===== */
+const L = {
+  t: (x, y, s, z = 28, c = '#4A2C3F') => `<text x="${x}" y="${y}" font-size="${z}" fill="${c}" text-anchor="middle" font-weight="800" font-family="Baloo 2,PingFang TC,Microsoft JhengHei,sans-serif">${s}</text>`,
+  r: (x, y, w, h, c, rx = 8, st = '#fff') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${c}" stroke="${st}" stroke-width="2"/>`,
+  o: (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="2"/>`,
+  ln: (x1, y1, x2, y2, c = '#4A2C3F', w = 3) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`,
+  arc: (x1, x2, y, lab, c = '#E0457B') => `<path d="M${x1} ${y} Q${(x1 + x2) / 2} ${y - 46} ${x2} ${y}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>${L.t((x1 + x2) / 2, y - 52, lab, 22, c)}`,
+  in: (s, i = 0) => `<g class="lin" style="animation-delay:${i * .22}s">${s}</g>`
+};
+const PK = '#FF9CC2', BL = '#6EC3FF', YL = '#FFD447', MT = '#43CFA8', RD = '#E0457B', GP = '#A685F2';
+const cd = (say, e, big, sub) => ({ say, svg: L.in(L.t(300, 130, e, 86)) + L.in(L.t(300, 200, big, 38), 1) + (sub ? L.in(L.t(300, 250, sub, 24, '#7A5A6C'), 2) : '') });
+const stp = (say, svg) => ({ say, svg });
+/* 百十個積木 */
+const pvSvg = (h, t, o, lv) => {
+  let s = '';
+  if (lv >= 1 && h) { for (let i = 0; i < h; i++) s += L.in(L.r(24 + i * 66, 50, 58, 58, PK, 10) + L.t(53 + i * 66, 89, '100', 22, '#fff'), i); s += L.in(L.t(24 + h * 33, 140, `${h} 個百`, 24, RD), 1); }
+  if (lv >= 2 && t) { for (let i = 0; i < t; i++) s += L.in(L.r(290 + (i % 10) * 20, 40 + Math.floor(i / 10) * 72, 14, 60, BL, 5), i * .12); s += L.in(L.t(290 + Math.min(t, 10) * 10, 200 + (t > 10 ? 12 : -50), `${t} 個十`, 24, '#2E86C9'), 1); }
+  if (lv >= 3 && o) { for (let i = 0; i < o; i++) s += L.in(L.o(520 + (i % 3) * 24, 60 + Math.floor(i / 3) * 24, 9, YL), i * .1); s += L.in(L.t(545, 200, `${o} 個一`, 24, '#C99500'), 1); }
+  return s;
+};
+const pvText = (a, b, c, d) => L.in(L.t(300, 270, `${a}`, 30, RD), 2);
+/* 直式 */
+function vertSteps(a, b, op) {
+  const a0 = Math.floor(a / 10), a1 = a % 10, b0 = Math.floor(b / 10), b1 = b % 10, xT = 330, xO = 410;
+  const add = op === '＋', c = add ? a1 + b1 >= 10 : a1 < b1, rO = add ? (a1 + b1) % 10 : (c ? a1 + 10 - b1 : a1 - b1), rT = add ? a0 + b0 + (c ? 1 : 0) : a0 - (c ? 1 : 0) - b0, res = add ? a + b : a - b;
+  const base = (hl, showO, showT) => `<rect x="${hl === 'o' ? xO - 34 : hl === 't' ? xT - 34 : -99}" y="40" width="68" height="190" rx="14" fill="#FFF3B0"/>` +
+    L.t(xT, 90, a0, 52) + L.t(xO, 90, a1, 52) + L.t(250, 160, op, 52, RD) + L.t(xT, 160, b0, 52) + L.t(xO, 160, b1, 52) + L.ln(230, 182, 460, 182, '#4A2C3F', 5) +
+    (showO ? L.in(L.t(xO, 235, rO, 52, RD)) : '') + (showT ? L.in(L.t(xT, 235, rT, 52, RD)) : '') +
+    (showO && c ? (add ? L.in(L.t(xT + 22, 50, '1', 26, RD)) : L.in(L.t(xO - 26, 58, '10', 22, RD)) + L.in(L.t(xT, 50, a0 - 1, 24, RD))) : '');
+  const o = add ? `${a1} ＋ ${b1} ＝ ${a1 + b1}` : (c ? `${a1} 不夠減 ${b1}，向十位借 10，變成 ${a1 + 10}，${a1 + 10} － ${b1} ＝ ${rO}` : `${a1} － ${b1} ＝ ${rO}`);
+  return [
+    stp('直式：個位對個位、十位對十位。', base('', 0, 0)),
+    stp(`先算個位：${o}${add && c ? `，滿 10，寫 ${rO}、進 1` : ''}`, base('o', 1, 0)),
+    stp(add ? `再算十位：${a0} ＋ ${b0}${c ? ' ＋ 進位 1' : ''} ＝ ${rT}` : `再算十位：${c ? `借走 1 個十，剩 ${a0 - 1}，` : ''}${a0 - (c ? 1 : 0)} － ${b0} ＝ ${rT}`, base('t', 1, 1)),
+    stp(`答案是 ${res}！可以用${add ? '減法' : '加法'}驗算。`, base('', 1, 1))
+  ];
+}
+/* 數字列 */
+const numRow = (vals, hide, arcs) => vals.map((v, i) => L.in(L.r(30 + i * 138, 110, 110, 70, i === hide ? '#FFF3B0' : '#E7F6FF', 16, i === hide ? YL : BL) + L.t(85 + i * 138, 160, i === hide ? '？' : v, 40, i === hide ? RD : '#4A2C3F'), i * .5)).join('') + (arcs || []).map((a, i) => L.in(L.arc(85 + i * 138, 85 + (i + 1) * 138, 100, a), i + 1)).join('');
+/* 比大小 */
+const cmpCols = (a, b, upto) => {
+  const da = String(a).padStart(3, '0').split(''), db = String(b).padStart(3, '0').split(''), nm = ['百位', '十位', '個位'];
+  return da.map((_, i) => `<rect x="${130 + i * 130}" y="40" width="110" height="200" rx="16" fill="${i === upto ? '#FFF3B0' : '#fff'}" stroke="#E8CCD9" stroke-width="3"/>` + L.t(185 + i * 130, 72, nm[i], 22, '#7A5A6C') + L.t(185 + i * 130, 140, da[i], 54) + L.t(185 + i * 130, 215, db[i], 54, GP)).join('') + L.t(60, 140, a, 28) + L.t(60, 215, b, 28, GP);
+};
+/* 幣 */
+const coin = (x, y, v, c) => L.o(x, y, v >= 100 ? 40 : v >= 50 ? 34 : v >= 10 ? 28 : 22, c) + L.t(x, y + 8, v, v >= 100 ? 28 : 22, '#fff');
+/* 直條關係圖：全部＋兩部分 */
+const barSv = (total, p1, p2, unk, unit = '', extra = '') => {
+  const W = 480, w1 = Math.max(.22, Math.min(.78, p1 / (p1 + p2))) * W, x0 = 60;
+  const L1 = unk === 1 ? '？' : p1, L2 = unk === 2 ? '？' : p2, LT = unk === 0 ? '？' : total;
+  return `<path d="M${x0} 70 v-14 h${W} v14" fill="none" stroke="#4A2C3F" stroke-width="3"/>` + L.t(300, 44, `全部 ${LT}${unit}`, 28, unk === 0 ? RD : '#4A2C3F') +
+    L.r(x0, 80, w1, 70, unk === 1 ? '#FFF3B0' : '#FFD9E8', 12, '#4A2C3F') + L.r(x0 + w1, 80, W - w1, 70, unk === 2 ? '#FFF3B0' : '#CFEFFF', 12, '#4A2C3F') +
+    L.t(x0 + w1 / 2, 126, L1, 34, unk === 1 ? RD : '#4A2C3F') + L.t(x0 + w1 + (W - w1) / 2, 126, L2, 34, unk === 2 ? RD : '#4A2C3F') + extra;
+};
+/* 應用題通用教學 */
+function wpL(story, kw, type, A, B, unit, emoji = '🍬') {
+  const ans = type === 'add' ? A + B : A - B, eq = type === 'add' ? `${A} ＋ ${B} ＝ ${ans}` : `${A} － ${B} ＝ ${ans}`;
+  return [
+    stp('先把題目讀一遍，想一想發生什麼事。', L.in(L.t(300, 100, emoji, 70)) + L.in(L.t(300, 190, story.length > 20 ? story.slice(0, Math.ceil(story.length / 2)) : story, 24), 1) + (story.length > 20 ? L.in(L.t(300, 225, story.slice(Math.ceil(story.length / 2)), 24), 1.5) : '')),
+    stp(`圈出關鍵字：「${kw}」`, L.in(L.t(300, 120, kw, 52, RD)) + L.in(L.t(300, 190, type === 'add' ? '合起來、一共 → 用加法' : '拿走、還剩、差多少 → 用減法', 28), 1)),
+    stp('畫線段圖：全部和部分，哪一個是「？」', barSv(type === 'add' ? ans : A, type === 'add' ? A : B, type === 'add' ? B : ans, type === 'add' ? 0 : 2, unit)),
+    stp(`列式計算：${eq}`, barSv(type === 'add' ? ans : A, type === 'add' ? A : B, type === 'add' ? B : ans, -1, unit) + L.in(L.t(300, 230, eq, 40, RD), 1)),
+    stp(`答案：${ans} ${unit}。記得檢查答案合不合理！`, L.in(L.t(300, 120, '✅', 70)) + L.in(L.t(300, 200, `${ans} ${unit}`, 54, RD), 1))
+  ];
+}
+/* 比較差多少（兩條） */
+function diffL(story, A, B, unit, nameA, nameB, emo = '🥛') {
+  const k = 22, bar = (y, n, c, lab) => L.r(120, y, Math.min(440, n * k), 50, c, 12, '#4A2C3F') + L.t(60, y + 34, lab, 22) + L.t(120 + Math.min(440, n * k) + 30, y + 34, n, 28);
+  const both = bar(60, A, PK, nameA) + bar(140, B, BL, nameB);
+  return [
+    stp(story, L.in(L.t(300, 140, emo, 80))),
+    stp(`${nameA}是 ${A}，${nameB}是 ${B}。`, L.in(bar(60, A, PK, nameA)) + L.in(bar(140, B, BL, nameB), 1)),
+    stp('兩個數比一比：多出來的部分就是差。', both + L.in(`<rect x="${120 + B * k}" y="60" width="${(A - B) * k}" height="50" rx="10" fill="none" stroke="${RD}" stroke-width="4" stroke-dasharray="8 6"/>`, 1)),
+    stp(`大的減小的：${A} － ${B} ＝ ${A - B}`, both + L.in(L.t(300, 250, `${A} － ${B} ＝ ${A - B}`, 40, RD), 1)),
+    stp(`差了 ${A - B} ${unit}。`, L.in(L.t(300, 130, '✅', 70)) + L.in(L.t(300, 210, `${A - B} ${unit}`, 54, RD), 1))
+  ];
+}
+/* 三角關係 */
+function famL(total, a, b, ask) {
+  const tri = (hide) => L.in(`<polygon points="300,30 180,170 420,170" fill="#FFF8FB" stroke="#E8CCD9" stroke-width="4"/>`) + L.t(300, 80, hide === 0 ? '？' : total, 36, hide === 0 ? RD : '#4A2C3F') + L.t(240, 150, hide === 1 ? '？' : a, 34, hide === 1 ? RD : '#4A2C3F') + L.t(360, 150, hide === 2 ? '？' : b, 34, hide === 2 ? RD : '#4A2C3F');
+  return [
+    stp('加法和減法是一家人，全部在最上面。', tri(-1)),
+    stp(`${a} ＋ ${b} ＝ ${total}，${b} ＋ ${a} ＝ ${total}`, tri(-1) + L.in(L.t(300, 225, `${a} ＋ ${b} ＝ ${total}`, 28)) + L.in(L.t(300, 262, `${b} ＋ ${a} ＝ ${total}`, 28), 1)),
+    stp(`全部減一部分，就是另一部分：${total} － ${a} ＝ ${b}`, tri(ask || 2) + L.in(L.t(300, 225, `${total} － ${a} ＝ ${b}`, 32, RD)) + L.in(L.t(300, 262, `${total} － ${b} ＝ ${a}`, 32, RD), 1)),
+    stp('用這一家人的關係，就能找到不見的數、驗算答案。', tri(-1) + L.in(L.t(300, 240, '👨‍👩‍👧', 56)))
+  ];
+}
+/* 乘法分組圖 */
+const grpSvg = (a, n, upto) => {
+  const gw = Math.min(170, 570 / n), d = Math.min(30, gw / 4), x0 = (600 - n * gw) / 2, rows = Math.ceil(Math.min(a, 99) / 3), cols = Math.min(a, 3), top = Math.max(20, 110 - (rows * d + 34) / 2), s = [];
+  for (let g = 0; g < Math.min(n, upto == null ? n : upto); g++) {
+    let dots = ''; for (let i = 0; i < a; i++) dots += L.o(x0 + g * gw + gw / 2 - (cols - 1) * d / 2 + (i % 3) * d, top + 30 + Math.floor(i / 3) * d, d * .42, [PK, BL, YL, MT, GP][g % 5]);
+    s.push(L.in(`<rect x="${x0 + g * gw + 4}" y="${top}" width="${gw - 8}" height="${rows * d + 34}" rx="16" fill="#fff" stroke="#E8CCD9" stroke-width="3"/>` + dots, g * .3));
+  } return s.join('');
+};
+const mulSteps = (a, n, extra) => [
+  stp(`有 ${n} 份，每份 ${a} 個。`, grpSvg(a, n)),
+  stp(`一份一份加：${Array(n).fill(a).join(' ＋ ')} ＝ ${a * n}`, grpSvg(a, n) + L.in(L.t(300, 250, `${Array(n).fill(a).join(' ＋ ')} ＝ ${a * n}`, 28), 1)),
+  stp(`每份 ${a} 個，${n} 份，寫成乘法：${a} × ${n} ＝ ${a * n}`, grpSvg(a, n) + L.in(L.t(300, 250, `${a} × ${n} ＝ ${a * n}`, 40, RD), 1)),
+  ...(extra || [])
+];
+/* 時鐘 */
+const clk = (h, m, hl) => {
+  let s = `<circle cx="170" cy="150" r="104" fill="#fff" stroke="${PK}" stroke-width="8"/>`; for (let i = 1; i <= 12; i++) { const a = i * Math.PI / 6; s += L.t(170 + 80 * Math.sin(a), 158 - 80 * Math.cos(a), i, 24); }
+  const ha = (h % 12 + m / 60) * Math.PI / 6, ma = m * Math.PI / 30;
+  s += L.ln(170, 150, 170 + 50 * Math.sin(ha), 150 - 50 * Math.cos(ha), hl === 'h' ? RD : '#4A2C3F', 8) + L.ln(170, 150, 170 + 78 * Math.sin(ma), 150 - 78 * Math.cos(ma), hl === 'm' ? RD : BL, 5) + L.o(170, 150, 7, '#4A2C3F');
+  return s;
+};
+const side = (lines, x = 420) => lines.map((s, i) => L.in(L.t(x, 90 + i * 52, s, 28), i + 1)).join('');
+/* 直線尺 */
+const ruler = (len, bars) => {
+  let s = L.r(30, 150, 540, 44, '#FFE9A8', 8, '#E0AE12'); for (let i = 0; i <= 14; i++) { const x = 40 + i * 36; s += L.ln(x, 150, x, i % 5 ? 166 : 176, '#4A2C3F', 2); s += L.t(x, 214, i, 18); }
+  return s + (bars || '');
+};
+const stick = (y, n, c, lab) => L.r(40, y, n * 36, 34, c, 14, '#fff') + (lab ? L.t(40 + n * 18, y + 25, lab, 20, '#fff') : '');
+/* 兩步驟 */
+function twoL(start, steps, unit, kind) {
+  let cur = start; const out = [stp('這題要分兩步，一步一步算。', L.in(L.t(300, 120, '2️⃣', 80)) + L.in(L.t(300, 210, '先算第一步，再算第二步', 32), 1))];
+  steps.forEach(([op, v, why], i) => {
+    const nx = op === '＋' ? cur + v : cur - v, eq = `${cur} ${op} ${v} ＝ ${nx}`;
+    out.push(stp(`第 ${i + 1} 步：${why}，${eq}`, L.in(L.t(300, 90, `第 ${i + 1} 步`, 30, GP)) + L.in(L.r(160, 110, 280, 80, '#FFF3B0', 20, YL) + L.t(300, 165, eq, 38, RD), 1) + (i ? L.in(L.t(300, 240, `前面算出的 ${cur} 要記下來喔`, 22, '#7A5A6C'), 2) : '')));
+    cur = nx;
+  });
+  out.push(stp(`答案是 ${cur} ${unit}。`, L.in(L.t(300, 130, '✅', 70)) + L.in(L.t(300, 210, `${cur} ${unit}`, 54, RD), 1)));
+  return out;
+}
+/* 多邊形 */
+const poly = (pts, c, lab) => `<polygon points="${pts}" fill="${c}" stroke="#4A2C3F" stroke-width="5" stroke-linejoin="round"/>`;
+const pg = (n, cx, cy, r, rot = -90) => Array.from({ length: n }, (_, i) => { const a = (rot + i * 360 / n) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+const ptxt = p => p.map(q => q.join(',')).join(' ');
+/* 天平 */
+const bal = (tilt, left, right) => `<g transform="rotate(${tilt} 300 120)">${L.ln(120, 120, 480, 120, '#4A2C3F', 8)}<g transform="rotate(${-tilt} 120 120)">${L.ln(120, 120, 120, 150, '#4A2C3F', 3)}<path d="M70 150h100a50 50 0 0 1-100 0z" fill="${PK}"/>${L.t(120, 200, left, 40)}</g><g transform="rotate(${-tilt} 480 120)">${L.ln(480, 120, 480, 150, '#4A2C3F', 3)}<path d="M430 150h100a50 50 0 0 1-100 0z" fill="${BL}"/>${L.t(480, 200, right, 40)}</g></g><polygon points="300,120 270,260 330,260" fill="#CFA8F5"/>`;
+/* 杯子 */
+const cupRow = (n, c, y, lab) => Array.from({ length: n }, (_, i) => `<path d="M${130 + i * 36} ${y} h26 l-4 30 h-18z" fill="${c}" stroke="#fff" stroke-width="2"/>`).join('') + L.t(70, y + 24, lab, 22) + L.t(140 + n * 36, y + 26, n + ' 杯', 24, RD);
+
+const LS = {};
+const defL = (id, name, fn) => LS[id] = { n: name, f: fn };
+/* ---- 數到 300／200 以內的數 ---- */
+defL('num:0', '數的組成：幾個百、幾個十、幾個一', () => [
+  stp('先看有幾個百。', pvSvg(1, 3, 2, 1)), stp('再看有幾個十。', pvSvg(1, 3, 2, 2)), stp('最後看有幾個一。', pvSvg(1, 3, 2, 3)),
+  stp('合起來：100 ＋ 30 ＋ 2 ＝ 132', pvSvg(1, 3, 2, 3) + L.in(L.t(300, 270, '100 ＋ 30 ＋ 2 ＝ 132', 36, RD), 2))
+]);
+defL('num:1', '幾個十合起來（超過 10 個十）', () => [
+  stp('10 個十，就是 1 個百。', L.in(L.r(60, 50, 120, 120, PK, 16) + L.t(120, 125, '100', 40, '#fff')) + L.t(240, 125, '＝', 50) + Array.from({ length: 10 }, (_, i) => L.in(L.r(290 + i * 26, 60, 18, 100, BL, 6), i * .1)).join('')),
+  stp('19 個十 ＝ 1 個百 ＋ 9 個十 ＝ 190', pvSvg(0, 19, 0, 2) + L.in(L.t(300, 270, '19 個十 ＝ 190', 36, RD), 2)),
+  stp('再加 4 個一：190 ＋ 4 ＝ 194', pvSvg(0, 19, 4, 3) + L.in(L.t(300, 270, '190 ＋ 4 ＝ 194', 36, RD), 2))
+]);
+defL('num:2', '看懂百位、十位、個位', () => {
+  const box = (hl) => [0, 1, 2].map(i => L.r(130 + i * 130, 70, 110, 120, i === hl ? '#FFF3B0' : '#fff', 18, i === hl ? YL : '#E8CCD9') + L.t(185 + i * 130, 150, ['2', '0', '9'][i], 64) + L.t(185 + i * 130, 55, ['百位', '十位', '個位'][i], 24, '#7A5A6C')).join('');
+  return [stp('數字要照位置來看：百位、十位、個位。', box(-1)), stp('最左邊的是百位。', box(0)), stp('209 的百位是 2，十位是 0，個位是 9。', box(-1) + L.in(L.t(300, 240, '0 表示「沒有」十', 28, RD), 1))];
+});
+defL('num:3', '照順序填數（每次加幾）', () => [
+  stp('先看相鄰兩個數差多少。', numRow([104, 109, 114, 119], 3)),
+  stp('109 － 104 ＝ 5，114 － 109 ＝ 5。', numRow([104, 109, 114, 119], 3, ['＋5', '＋5'])),
+  stp('每次都加 5，所以下一個是 114 ＋ 5。', numRow([104, 109, 114, 119], 3, ['＋5', '＋5', '＋5'])),
+  stp('答案是 119！', numRow([104, 109, 114, 119], -1, ['＋5', '＋5', '＋5']))
+]);
+defL('num:4', '比大小：先比百位', () => [
+  stp('把兩個數放進位值表，上面是 244，下面是 155。', cmpCols(244, 155, -1)),
+  stp('先比百位：2 和 1。', cmpCols(244, 155, 0)),
+  stp('2 ＞ 1，百位就分出大小了，不用再比。', cmpCols(244, 155, 0) + L.in(L.t(300, 280, '244 ＞ 155', 34, RD), 1)),
+  cd('百位一樣大，就比十位；十位也一樣，再比個位。', '🔍', '由左往右一位一位比')
+]);
+defL('num:5', '把數字排大小', () => {
+  const card = (v, x, c) => L.r(x, 90, 130, 90, c, 20, '#fff') + L.t(x + 65, 148, v, 42, '#fff');
+  return [stp('先看三個數：305、128、214。', L.in(card(305, 60, PK)) + L.in(card(128, 235, BL), 1) + L.in(card(214, 410, MT), 2)),
+  stp('比百位：1 最小，所以 128 最小。', L.in(card(305, 60, PK)) + L.in(card(128, 235, BL)) + L.in(card(214, 410, MT)) + L.in(L.t(300, 240, '百位：3、1、2 → 1 最小', 28, RD), 1)),
+  stp('剩下 305 和 214，百位 3 比 2 大。', L.in(card(214, 235, MT)) + L.in(card(305, 410, PK)) + L.in(card(128, 60, BL))),
+  stp('由小排到大：128 ＜ 214 ＜ 305', L.in(card(128, 60, BL)) + L.in(card(214, 235, MT), 1) + L.in(card(305, 410, PK), 2) + L.t(205, 140, '＜', 40) + L.t(380, 140, '＜', 40))];
+});
+defL('num:6', '多 10、少 10', () => [
+  stp('多 10：十位加 1。少 10：十位減 1。', L.in(L.t(300, 110, '＋10 → 十位 ＋1', 36)) + L.in(L.t(300, 180, '－10 → 十位 －1', 36), 1)),
+  stp('例：169 少 10，十位的 6 變成 5。', cmpCols(169, 159, 1)),
+  stp('個位和百位不會變，答案是 159。', L.in(L.t(300, 130, '169 － 10 ＝ 159', 50, RD)))
+]);
+defL('num:7', '用錢幣湊出金額', () => [
+  stp('玩具 120 元，先放最大的錢幣。', L.in(coin(120, 120, 100, '#E0AE12'))),
+  stp('還差 20 元，放 2 個 10 元。', L.in(coin(120, 120, 100, '#E0AE12')) + L.in(coin(230, 120, 10, '#43CFA8'), 1) + L.in(coin(290, 120, 10, '#43CFA8'), 2)),
+  stp('100 ＋ 10 ＋ 10 ＝ 120，剛剛好！', L.in(coin(120, 120, 100, '#E0AE12')) + L.in(coin(230, 120, 10, '#43CFA8')) + L.in(coin(290, 120, 10, '#43CFA8')) + L.in(L.t(300, 240, '100 ＋ 10 ＋ 10 ＝ 120', 36, RD), 1))
+]);
+['num200', 'num300'].forEach(() => 0);
+/* ---- 二位數加減 ---- */
+defL('addsub:0', '直式加法（不進位）', () => vertSteps(36, 21, '＋'));
+defL('addsub:1', '直式加法（要進位）', () => vertSteps(48, 35, '＋'));
+defL('addsub:2', '直式減法（要退位）', () => vertSteps(72, 48, '－'));
+defL('addsub:3', '先算再比大小', () => [
+  stp('比大小前，先把算式算出來。', L.in(L.t(300, 140, '45 ＋ 19 （ ） 58', 44))),
+  stp('45 ＋ 19：個位 5＋9＝14，進 1；十位 4＋1＋1＝6，所以是 64。', L.in(L.t(300, 140, '45 ＋ 19 ＝ 64', 48, RD))),
+  stp('再比 64 和 58：十位 6 ＞ 5。', cmpCols(64, 58, 1)),
+  stp('所以 45 ＋ 19 ＞ 58。', L.in(L.t(300, 150, '45 ＋ 19 ＞ 58', 48, RD)))
+]);
+defL('addsub:4', '加法應用（又得到）', () => wpL('小安有 45 張糖果，又得到 12 張。現在有幾張？', '又得到', 'add', 45, 12, '張'));
+defL('addsub:5', '減法應用（送給…還剩）', () => wpL('妮妮有 74 個卡片，送給同學 51 個。還剩幾個？', '送給…還剩', 'sub', 74, 51, '個'));
+defL('wp:addsub', '加減應用題怎麼解', () => wpL('樂樂有 35 顆糖，吃了 12 顆。還剩幾顆？', '吃了…還剩', 'sub', 35, 12, '顆'));
+/* ---- 長度 ---- */
+defL('length:0', '用尺量長度', () => [
+  stp('尺的 0 要對齊物品的一端。', ruler(0, L.in(stick(110, 0, YL)) + L.in(L.t(40, 100, '0 對齊這裡', 20, RD)))),
+  stp('看另一端指到哪裡：指到 8。', ruler(8, L.in(stick(110, 8, PK)) + L.in(L.ln(40 + 8 * 36, 95, 40 + 8 * 36, 190, RD, 4)))),
+  stp('這條糖果棒長 8 公分。1 公分就是一小格的長度。', ruler(8, stick(110, 8, PK, '8 公分')))
+]);
+defL('length:1', '長度相加', () => wpL('一條緞帶長 22 公分，另一條長 10 公分，接起來長幾公分？', '接起來', 'add', 22, 10, '公分', '🎀'));
+defL('length:2', '長度相減', () => wpL('一條繩子長 49 公分，剪掉 41 公分，還剩幾公分？', '剪掉…還剩', 'sub', 49, 41, '公分', '✂️'));
+defL('length:3', '比較誰比較長', () => [
+  stp('鉛筆 17 公分，蠟筆 12 公分。', L.in(L.t(300, 140, '✏️ 17　🖍️ 12', 50))),
+  stp('把兩條直線排在一起比一比。', L.in(L.r(60, 80, 17 * 20, 40, PK, 14) + L.t(40, 108, '✏️', 28)) + L.in(L.r(60, 150, 12 * 20, 40, BL, 14) + L.t(40, 178, '🖍️', 28), 1)),
+  stp('數字大的比較長：17 ＞ 12，鉛筆比較長。', L.r(60, 80, 340, 40, PK, 14) + L.r(60, 150, 240, 40, BL, 14) + L.in(L.t(300, 250, '17 － 12 ＝ 5，長 5 公分', 28, RD)))
+]);
+defL('length:4', '量長度要對齊 0', () => [cd('量長度，先找尺上的 0。', '📏', '0 要對齊物品的一端'), cd('不要從 1 開始量，會少算 1 公分。', '⚠️', '對齊 0 再讀另一端')]);
+defL('wp:length', '長度應用題怎麼解', () => wpL('繩子長 30 公分，剪掉 12 公分，還剩幾公分？', '剪掉…還剩', 'sub', 30, 12, '公分', '✂️'));
+/* ---- 加減關係 ---- */
+defL('rel:0', '加減是一家人', () => famL(65, 40, 25));
+defL('rel:1', '（ ）＋ 26 ＝ 45', () => [
+  stp('□ ＋ 26 ＝ 45：45 是全部，26 是一部分。', barSv(45, 26, 19, 2)),
+  stp('全部減一部分，得到另一部分：45 － 26 ＝ 19', barSv(45, 26, 19, 2) + L.in(L.t(300, 220, '45 － 26 ＝ 19', 40, RD), 1)),
+  stp('驗算：19 ＋ 26 ＝ 45，對了！', L.in(L.t(300, 140, '19 ＋ 26 ＝ 45 ✅', 48, RD)))
+]);
+defL('rel:2', '93 －（ ）＝ 81', () => [
+  stp('93 － □ ＝ 81：93 是全部，81 是剩下的一部分。', barSv(93, 81, 12, 2)),
+  stp('拿走的 ＝ 全部 － 剩下：93 － 81 ＝ 12', barSv(93, 81, 12, 2) + L.in(L.t(300, 220, '93 － 81 ＝ 12', 40, RD), 1)),
+  stp('驗算：93 － 12 ＝ 81，對了！', L.in(L.t(300, 140, '93 － 12 ＝ 81 ✅', 48, RD)))
+]);
+defL('rel:3', '用加法驗算減法', () => [
+  stp('66 － 34 ＝ 32。怎麼知道算對了？', L.in(L.t(300, 140, '66 － 34 ＝ 32', 48))),
+  stp('把答案和減掉的數加回去：32 ＋ 34', famL(66, 34, 32)[2].svg),
+  stp('32 ＋ 34 ＝ 66，和原來的 66 一樣，驗算成功！', L.in(L.t(300, 140, '32 ＋ 34 ＝ 66 ✅', 48, RD)))
+]);
+defL('rel:4', '原本有多少（加回去）', () => wpL('阿傑有一些餅乾，送出 17 個，還剩 40 個。原本有幾個？', '原本有幾個', 'add', 17, 40, '個', '🍪'));
+defL('rel:5', '給了多少（用減法）', () => wpL('可可原本有 59 元，媽媽給他一些錢，現在有 94 元。媽媽給了幾元？', '又給了一些', 'sub', 94, 59, '元', '💰'));
+defL('wp:rel', '加減關係應用題怎麼解', () => wpL('小美原本有 59 元，媽媽給她一些，現在有 94 元。媽媽給了多少？', '現在有 → 全部', 'sub', 94, 59, '元', '💰'));
+/* ---- 容量 ---- */
+defL('capacity:0', '比較容量（用杯子量）', () => [
+  stp('比較兩瓶水，要用一樣大的杯子來量。', L.in(L.t(200, 130, '🍼', 70)) + L.in(L.t(400, 130, '🍶', 70), 1)),
+  stp('甲瓶倒滿 6 杯，乙瓶倒滿 4 杯。', cupRow(6, PK, 70, '甲') + cupRow(4, BL, 160, '乙')),
+  stp('杯數越多，容量越大。', cupRow(6, PK, 70, '甲') + cupRow(4, BL, 160, '乙') + L.in(L.t(300, 250, '6 ＞ 4', 36, RD), 1)),
+  stp('所以甲瓶的水比較多！', L.in(L.t(300, 130, '🏆', 70)) + L.in(L.t(300, 210, '甲瓶比較多', 44, RD), 1))
+]);
+defL('capacity:1', '差幾杯（大減小）', () => diffL('水壺和水瓶，用一樣大的杯子來量。', 9, 4, '杯', '水壺', '水瓶'));
+defL('capacity:2', '把容量排大小', () => [
+  stp('用一樣的杯子量，數一數各是幾杯。', cupRow(3, PK, 40, '甲') + cupRow(7, BL, 110, '乙') + cupRow(5, MT, 180, '丙')),
+  stp('杯數：甲 3、乙 7、丙 5。', cupRow(3, PK, 40, '甲') + cupRow(7, BL, 110, '乙') + cupRow(5, MT, 180, '丙') + L.in(L.t(300, 265, '3　7　5', 30), 1)),
+  stp('從小排到大：3 ＜ 5 ＜ 7，也就是 甲 ＜ 丙 ＜ 乙。', cupRow(3, PK, 40, '甲') + cupRow(5, MT, 110, '丙') + cupRow(7, BL, 180, '乙') + L.in(L.t(300, 265, '甲 ＜ 丙 ＜ 乙', 34, RD), 1))
+]);
+defL('capacity:3', '什麼可以裝水', () => [cd('容量：容器可以裝多少東西。', '🥤', '有「空間」的才能裝水'), cd('杯子、水壺、水桶可以裝水。', '🫗', '石頭、書本不行')]);
+defL('capacity:4', '杯子不一樣大不能比', () => [cd('杯子大小不一樣，杯數就不能直接比。', '🥛🍵', '大杯和小杯不一樣大'), cd('要比較容量，一定要用「一樣大」的杯子。', '✅', '同樣的杯子才公平')]);
+defL('wp:capacity', '容量應用題怎麼解', () => diffL('水桶和水壺，用一樣大的杯子來量。', 12, 5, '杯', '水桶', '水壺'));
+/* ---- 重量 ---- */
+defL('capweight:5', '天平比輕重（誰重）', () => [
+  stp('蘋果和 14 個彈珠一樣重；橘子和 5 個彈珠一樣重。', L.in(L.t(200, 140, '🍎＝14 🔵', 40)) + L.in(L.t(400, 140, '🍊＝5 🔵', 40), 1)),
+  stp('都換成彈珠，就能比：14 和 5。', L.in(bal(-12, '14', '5'))),
+  stp('14 ＞ 5，所以蘋果比較重。', L.in(bal(-12, '🍎', '🍊')) + L.in(L.t(300, 285, '14 ＞ 5　蘋果比較重', 28, RD), 1))
+]);
+defL('capweight:6', '重量差幾個', () => diffL('書包和水壺，都用積木來比重量。', 20, 7, '個積木', '書包', '水壺', '🎒'));
+defL('capweight:7', '天平往下沉的比較重', () => [
+  stp('天平兩邊放東西，哪一邊重？', bal(0, '？', '？')),
+  stp('往下沉的那一邊，比較重。', bal(-14, '重', '輕') + L.in(L.t(300, 285, '下沉 → 重', 30, RD), 1)),
+  stp('翹起來的那一邊，比較輕。', bal(14, '輕', '重') + L.in(L.t(300, 285, '翹起 → 輕', 30, RD), 1))
+]);
+defL('wp:capweight', '容量與重量應用題', () => diffL('書包和水壺，都用積木來比重量。', 15, 6, '個積木', '書包', '水壺', '🎒'));
+/* ---- 兩步驟 ---- */
+defL('twostep:0', '先減再加', () => twoL(44, [['－', 12, '送出 12 個，用減法'], ['＋', 23, '又買 23 個，用加法']], '個'));
+defL('twostep:1', '連續減兩次', () => twoL(91, [['－', 17, '哥哥吃 17 顆'], ['－', 65, '妹妹吃 65 顆']], '顆'));
+defL('twostep:2', '三個數連加', () => twoL(16, [['＋', 18, '加上黃色糖'], ['＋', 16, '再加綠色糖']], '顆'));
+defL('twostep:3', '先合起來再比', () => [
+  stp('兩人想買 96 元的玩具，要先知道兩人一共有多少錢。', L.in(L.t(300, 130, '👦29　👧15', 48)) + L.in(L.t(300, 210, '玩具 96 元', 36), 1)),
+  ...twoL(29, [['＋', 15, '兩人的錢合起來'], ['－', 0, '']], '').slice(1, 2),
+  stp('第 2 步：玩具 96 元，還差多少？96 － 44 ＝ 52', L.in(L.t(300, 90, '第 2 步', 30, GP)) + L.in(L.r(160, 110, 280, 80, '#FFF3B0', 20, YL) + L.t(300, 165, '96 － 44 ＝ 52', 38, RD), 1)),
+  stp('還差 52 元。', L.in(L.t(300, 130, '✅', 70)) + L.in(L.t(300, 210, '52 元', 54, RD), 1))
+]);
+defL('twostep:4', '剩下的就是其他', () => twoL(88, [['－', 17, '跑步的 17 人先拿走'], ['－', 10, '跳繩的 10 人也拿走']], '人'));
+defL('wp:twostep', '兩步驟應用題怎麼解', () => twoL(60, [['－', 15, '先送出 15 個'], ['＋', 20, '再買 20 個']], '個'));
+/* ---- 乘法 ---- */
+defL('mul:0', '乘法是幾個幾', () => mulSteps(5, 3));
+defL('mul:1', '連加改成乘法', () => [
+  stp('5 ＋ 5 ＋ 5 ＋ 5 ＋ 5：一樣的數連加。', grpSvg(5, 5)),
+  stp('一共有 5 個 5。', grpSvg(5, 5) + L.in(L.t(300, 250, '5 個 5', 40, RD), 1)),
+  stp('寫成乘法：5 × 5 ＝ 25，括號裡填 5。', grpSvg(5, 5) + L.in(L.t(300, 250, '5 ＋ 5 ＋ 5 ＋ 5 ＋ 5 ＝ 5 × 5', 32, RD), 1))
+]);
+defL('mul:2', '一盒有幾個，幾盒一共', () => [
+  stp('一盒有 2 個，有 2 盒。', grpSvg(2, 2)), stp('「幾盒、每盒幾個」→ 用乘法：2 × 2', grpSvg(2, 2) + L.in(L.t(300, 220, '每盒 2 個 × 2 盒', 34), 1)),
+  stp('2 ＋ 2 ＝ 4，一共 4 個。', grpSvg(2, 2) + L.in(L.t(300, 220, '2 × 2 ＝ 4', 44, RD), 1))
+]);
+defL('mul:3', '幾的幾倍', () => [
+  stp('4 的 2 倍，就是 2 個 4。', grpSvg(4, 2)), stp('4 ＋ 4 ＝ 8，也就是 4 × 2 ＝ 8。', grpSvg(4, 2) + L.in(L.t(300, 220, '4 × 2 ＝ 8', 44, RD), 1))
+]);
+defL('mul:4', '看圖列乘法算式', () => [
+  stp('數一數：有幾份？每份幾個？', grpSvg(3, 4)), stp('有 4 份，每份 3 個。', grpSvg(3, 4) + L.in(L.t(300, 230, '4 份 × 每份 3 個', 32), 1)), stp('算式：3 × 4 ＝ 12，一共 12 個。', grpSvg(3, 4) + L.in(L.t(300, 230, '3 × 4 ＝ 12', 44, RD), 1))
+]);
+defL('mul:5', '多一個幾', () => [
+  stp('4 × 5 是 5 個 4。', grpSvg(4, 5)), stp('4 × 6 是 6 個 4，多了 1 份。', grpSvg(4, 6)),
+  stp('所以 4 × 6 比 4 × 5 多 1 個 4（也就是多 4）。', grpSvg(4, 6) + L.in(L.t(300, 250, '多 1 個 4', 40, RD), 1))
+]);
+defL('mul:6', '乘法表由小排到大', () => [
+  stp('5 的乘法：每多一個 5，答案多 5。', L.in(L.t(300, 130, '5、10、15、20、25…', 44))),
+  stp('乘的數字越大，答案越大。', L.in(L.t(300, 130, '5×2 ＜ 5×4 ＜ 5×7', 40)) + L.in(L.t(300, 200, '10 ＜ 20 ＜ 35', 40, RD), 1))
+]);
+defL('wp:mul', '乘法應用題怎麼解', () => [
+  stp('一盒有 6 個，5 盒一共幾個？', L.in(L.t(300, 130, '🍪×6　📦×5', 50))), stp('「每份幾個」和「有幾份」→ 乘法。', grpSvg(6, 5)),
+  stp('6 × 5 ＝ 30，一共 30 個。', grpSvg(6, 5) + L.in(L.t(300, 260, '6 × 5 ＝ 30', 40, RD), 1))
+]);
+/* ---- 時間 ---- */
+defL('time:0', '看鐘面說幾時幾分', () => [
+  stp('先看短針（時針）：指到 3，是 3 時。', clk(3, 0, 'h') + side(['短針 → 幾時', '指到 3'])),
+  stp('再看長針（分針）：指到 6，每格 5 分。', clk(3, 30, 'm') + side(['長針 → 幾分', '6 × 5 ＝ 30'])),
+  stp('合起來是 3 時 30 分。', clk(3, 30) + side(['3 時 30 分'], 430))
+]);
+defL('time:1', '撥鐘面：分針指幾', () => [
+  stp('撥到 6 時 10 分：先把短針放在 6。', clk(6, 0, 'h') + side(['6 時', '短針指 6'])),
+  stp('10 分：10 ÷ 5 ＝ 2，長針要指到數字 2。', clk(6, 10, 'm') + side(['10 分 → 數字 2', '長針指 2'])),
+  stp('現在是 6 時 10 分。', clk(6, 10) + side(['6 時 10 分'], 430))
+]);
+defL('time:2', '經過幾小時', () => {
+  const tl = (n) => ['10', '11', '12', '1', '2', '3'].map((v, i) => `<circle cx="${70 + i * 92}" cy="130" r="26" fill="${i <= n ? '#FFF3B0' : '#fff'}" stroke="${BL}" stroke-width="4"/>` + L.t(70 + i * 92, 140, v, 26)).join('') + (n > 0 ? Array.from({ length: n }, (_, i) => L.in(L.arc(70 + i * 92, 70 + (i + 1) * 92, 100, '＋1'), i * .4)).join('') : '');
+  return [stp('上午 10 時到下午 3 時，一格一格數小時。', tl(0)), stp('10 → 11 → 12 → 1 → 2 → 3，走了 5 步。', tl(5)), stp('每一步是 1 小時，所以經過 5 小時。', tl(5) + L.in(L.t(300, 250, '經過 5 小時', 40, RD), 1))];
+});
+defL('time:3', '分針走了幾分鐘', () => [
+  stp('分針從 12 走到 9。', clk(12, 0, 'm') + side(['從 12 開始'])),
+  stp('每走一個數字是 5 分鐘。12 到 9 走了 9 格。', clk(12, 45, 'm') + side(['9 個數字', '每個 5 分'])),
+  stp('9 × 5 ＝ 45，經過了 45 分鐘。', clk(12, 45) + side(['45 分鐘'], 430))
+]);
+defL('time:4', '一整圈是多久', () => [
+  stp('分針從 12 出發，走一整圈又回到 12。', clk(12, 0, 'm') + side(['走一整圈'])),
+  stp('一整圈是 60 分鐘，也就是 1 小時。', clk(12, 0) + side(['60 分鐘', '＝ 1 小時'], 430))
+]);
+defL('wp:time', '時間應用題怎麼解', () => [
+  stp('「從幾時到幾時」：算中間隔幾格。', L.in(L.t(300, 140, '🕘 → 🕛', 70))),
+  stp('9 時到 12 時，9→10→11→12，走了 3 步。', L.in(L.t(300, 140, '9 → 10 → 11 → 12', 44)) + L.in(L.t(300, 210, '3 步 ＝ 3 小時', 40, RD), 1)),
+  stp('也可以直接減：12 － 9 ＝ 3 小時。', L.in(L.t(300, 150, '12 － 9 ＝ 3', 50, RD)))
+]);
+/* ---- 平面圖形 ---- */
+const shp = (n, lab, hl) => { const p = pg(n, 300, 135, 90, n === 4 ? -45 : -90); return poly(ptxt(p), PK) + (hl === 'v' ? p.map((q, i) => L.in(L.o(q[0], q[1], 11, YL) + L.t(q[0], q[1] + 7, i + 1, 16), i * .3)).join('') : '') + (hl === 'e' ? p.map((q, i) => { const r = p[(i + 1) % n]; return L.in(L.t((q[0] + r[0]) / 2, (q[1] + r[1]) / 2 + 8, i + 1, 22, '#fff'), i * .3); }).join('') : '') + (lab ? L.t(300, 280, lab, 34, RD) : ''); };
+defL('shapes:0', '數邊（直直的線）', () => [stp('邊：圖形外圍一條一條直直的線。', shp(5, '', 'e').replace(/<text[^>]*>[^<]*<\/text>/g, '')), stp('沿著外圍，一條一條數。', shp(5, '', 'e')), stp('五邊形有 5 條邊。', shp(5, '5 條邊', 'e'))]);
+defL('shapes:1', '數頂點（黃色圓點）', () => [stp('頂點：兩條邊碰在一起的角。', shp(4, '', '')), stp('每個角都有一個頂點，數一數。', shp(4, '', 'v')), stp('四邊形有 4 個頂點。', shp(4, '4 個頂點', 'v'))]);
+defL('shapes:2', '認識圖形名稱', () => [stp('3 條邊 → 三角形。', poly(ptxt(pg(3, 150, 130, 80)), PK) + L.t(150, 260, '三角形', 30)), stp('4 條邊、4 個角 → 四邊形。', poly(ptxt(pg(4, 150, 130, 80, -45)), BL) + L.t(150, 260, '四邊形', 30)), stp('圓形沒有直直的邊，也沒有角。', L.o(300, 130, 70, MT) + L.t(300, 260, '圓形', 30))]);
+defL('shapes:3', '圓形有幾個角', () => [stp('圓形是圓圓的，沒有尖尖的地方。', L.in(L.o(300, 130, 80, MT))), stp('所以圓形有 0 個角、0 條直邊。', L.o(300, 130, 80, MT) + L.in(L.t(300, 260, '0 個角', 44, RD), 1))]);
+/* ---- 面積 ---- */
+const grid = (n, c, x0, y0, cols = 4) => Array.from({ length: n }, (_, i) => L.in(L.r(x0 + (i % cols) * 40, y0 + Math.floor(i / cols) * 40, 38, 38, c, 6), i * .12)).join('');
+defL('area:0', '數一數幾個 □ 一樣大', () => [stp('用一樣大的小方格，一格一格數。', grid(6, BL, 220, 60, 3)), stp('1、2、3、4、5、6，一共 6 個。', grid(6, BL, 220, 60, 3) + L.in(L.t(300, 250, '6 個 □', 40, RD), 1)), stp('這個圖形和 6 個 □ 一樣大。', grid(6, BL, 220, 60, 3) + L.in(L.t(300, 250, '面積 ＝ 6 個 □', 36, RD)))]);
+defL('area:1', '比較哪個面比較大', () => [stp('小方格一樣大，才能比。', grid(8, PK, 60, 60, 4) + grid(4, BL, 360, 60, 2)), stp('甲圖 8 個，乙圖 4 個。', grid(8, PK, 60, 60, 4) + grid(4, BL, 360, 60, 2) + L.in(L.t(300, 260, '8　　4', 36), 1)), stp('格子越多，面越大：甲比較大。', grid(8, PK, 60, 60, 4) + grid(4, BL, 360, 60, 2) + L.in(L.t(300, 260, '8 ＞ 4　甲比較大', 36, RD), 1))]);
+defL('area:2', '差幾個 □', () => diffL('甲圖和乙圖，用同樣的小方格來比。', 8, 4, '個 □', '甲圖', '乙圖', '🔲'));
+defL('area:3', '比面的大小：疊起來', () => [cd('兩張卡片比大小，可以把它們疊在一起。', '🃏', '疊起來看誰露出來'), cd('也可以用一樣大的小方格去鋪、去數。', '🔲', '鋪滿後比格子數')]);
+defL('area:4', '認識平平的面', () => [cd('面：東西平平的那一塊。', '📖', '書的封面是平平的面'), cd('桌面、地板、黑板都有平平的面。', '🪑', '球是圓圓的，沒有平的面')]);
+defL('wp:num', '數字應用題怎麼解', () => wpL('小布有 130 元，又存了 20 元，現在有幾元？', '又存了', 'add', 130, 20, '元', '💰'));
+
+function lessonId(gid) {
+  const [k, id] = String(gid || '').split(':'); if (!k) return null;
+  const g = (k === 'num200' || k === 'num300') ? 'num' : (k === 'mulA' || k === 'mulB') ? 'mul' : k;
+  let r; if (/^w[sl]\d+$/.test(id || '')) r = 'wp:' + g; else if (k === 'capweight') r = (+id < 5 ? 'capacity:' : 'capweight:') + id; else r = g + ':' + id;
+  return LS[r] ? r : (LS['wp:' + g] && /^w/.test(id || '') ? 'wp:' + g : null);
+}
+/* 老師自己的影片：YouTube 連結存 localStorage，mp4 存 IndexedDB（只在這台裝置） */
+const Vid = {
+  _m() { try { return JSON.parse(localStorage.getItem('cm2vid') || '{}'); } catch (e) { return {}; } },
+  _s(m) { try { localStorage.setItem('cm2vid', JSON.stringify(m)); } catch (e) {} },
+  yt(u) { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : null; },
+  db() { return new Promise((res, rej) => { const r = indexedDB.open('cm2vid', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async putFile(id, blob) { const d = await this.db(); await new Promise((res, rej) => { const t = d.transaction('v', 'readwrite'); t.objectStore('v').put(blob, id); t.oncomplete = res; t.onerror = () => rej(t.error); }); const m = this._m(); m[id] = { t: 'mp4', n: blob.name || 'video.mp4' }; this._s(m); },
+  async getFile(id) { const d = await this.db(); return new Promise((res, rej) => { const r = d.transaction('v').objectStore('v').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); }); },
+  setYt(id, url) { const v = this.yt(url); if (!v) return false; const m = this._m(); m[id] = { t: 'yt', v }; this._s(m); return true; },
+  async remove(id) { const m = this._m(); delete m[id]; this._s(m); try { const d = await this.db(); d.transaction('v', 'readwrite').objectStore('v').delete(id); } catch (e) {} },
+  info(id) { const m = this._m(), c = (window.MATH2 && MATH2.videos) || {}; if (m[id]) return m[id]; if (c[id]) { const v = this.yt(c[id]); if (v) return { t: 'yt', v, cfg: 1 }; } return null; }
+};
+/* 播放器：host 是放播放器的容器；done(true) 代表「看懂了，做新題目」 */
+async function playLesson(id, host, done, opt = {}) {
+  const L0 = LS[id]; if (!L0) { done && done(false); return; }
+  const steps = L0.f(), info = Vid.info(id); let idx = 0, timer = null, playing = true, vurl = null;
+  const faces = ['m_cheer', 'm_happy', 'm_surprised', 'm_thanks', 'm_love'];
+  let media = '';
+  if (info && info.t === 'yt' && navigator.onLine !== false) media = `<div class="lvideo"><iframe src="https://www.youtube-nocookie.com/embed/${info.v}?rel=0&playsinline=1" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  else if (info && info.t === 'mp4') { try { const f = await Vid.getFile(id); if (f) { vurl = URL.createObjectURL(f); media = `<div class="lvideo"><video src="${vurl}" controls playsinline></video></div>`; } } catch (e) {} }
+  const box = document.createElement('div'); box.className = 'lesson' + (opt.modal ? ' modal' : '');
+  box.innerHTML = `<div class="lcard"><div class="lhead">🎬 教學小影片・${esc(L0.n)}</div>${media || `<div class="lstage"><svg viewBox="0 0 600 300" id="lsvg" role="img" aria-label="教學動畫"></svg></div><div class="lsay"><span id="lface"></span><div class="bubble lbub" id="lcap"></div></div><div class="ldots" id="ldots"></div><div class="lctl"><button class="btn ghost sm" id="lPrev">◀ 上一步</button><button class="btn ghost sm" id="lPlay">⏸ 暫停</button><button class="btn ghost sm" id="lNext">下一步 ▶</button><button class="btn ghost sm" id="lRe">🔁 重播</button></div>`}<div class="row" style="margin-top:8px"><button class="btn mint" id="lDone">${opt.doneText || '看懂了！做新題目'}</button>${opt.modal ? '' : ''}</div></div>`;
+  host.appendChild(box);
+  const close = ok => { clearInterval(timer); if (vurl) URL.revokeObjectURL(vurl); box.remove(); done && done(ok); };
+  $('#lDone', box).onclick = () => close(true);
+  if (media) return;
+  const show = i => {
+    idx = Math.max(0, Math.min(steps.length - 1, i)); const s = steps[idx];
+    $('#lsvg', box).innerHTML = s.svg; $('#lcap', box).textContent = s.say; $('#lface', box).innerHTML = IMG(faces[idx % faces.length]);
+    $('#ldots', box).innerHTML = steps.map((_, k) => `<span class="${k < idx ? 'ok' : k === idx ? 'now' : ''}"></span>`).join('');
+    $('#lPrev', box).disabled = idx === 0; $('#lNext', box).disabled = idx === steps.length - 1;
+    if (idx === steps.length - 1) { stop(); $('#lPlay', box).textContent = '▶ 播放'; }
+  };
+  const stop = () => { playing = false; clearInterval(timer); };
+  const go = () => { playing = true; $('#lPlay', box).textContent = '⏸ 暫停'; clearInterval(timer); timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); $('#lPlay', box).textContent = '▶ 播放'; } else show(idx + 1); }, 5200); };
+  $('#lPrev', box).onclick = () => { stop(); $('#lPlay', box).textContent = '▶ 播放'; show(idx - 1); };
+  $('#lNext', box).onclick = () => { stop(); $('#lPlay', box).textContent = '▶ 播放'; show(idx + 1); };
+  $('#lRe', box).onclick = () => { show(0); go(); };
+  $('#lPlay', box).onclick = () => { if (playing) { stop(); $('#lPlay', box).textContent = '▶ 播放'; } else { if (idx >= steps.length - 1) show(0); go(); } };
+  show(0); go();
+}
+
 /* ===== 闖關（20 題練習＋4 題應用題／應用題關／錯題練習） ===== */
 const QCFG = { main: { pass: 18 }, wp: { pass: 4 } };
 const MAXSTAR = 7;
@@ -1066,7 +1485,11 @@ function startQuiz(opts = {}) {
     if (attempt === 1) { res[i] = false; addW(q.gid, 1); }
     const t = tipsOf(q);
     if (attempt === 1) overlay('🤔', '再想想看～', `<p class="tip">💡 提示：${esc(t.hint)}</p>${note ? `<p class="tip">${esc(note)}</p>` : ''}`, '再試一次', () => render(q));
-    else if (attempt === 2) overlay('📘', '小小觀念站', `<p class="tip">📖 ${esc(t.concept)}</p>${note ? `<p class="tip">${esc(note)}</p>` : ''}`, '再做一次', () => render(q));
+    else if (attempt === 2) {
+      const lid = lessonId(q.gid);
+      if (lid) playLesson(lid, stage, () => { const nq = genByGid(q.gid) || q; qs[i] = nq; render(nq); });
+      else overlay('📘', '小小觀念站', `<p class="tip">📖 ${esc(t.concept)}</p>${note ? `<p class="tip">${esc(note)}</p>` : ''}`, '再做一次', () => render(q));
+    }
     else overlay('😮', '正確答案在這裡', `<p class="tip">✅ ${esc(ansText(q))}</p><p class="tip">📖 ${esc(t.concept)}</p><p class="muted">這題已放進「多次錯題區」，之後再練習！</p>`, i + 1 >= qs.length ? '看成績' : '下一題', () => { i++; next(); });
   }
   function head() { return `<div class="qhead"><span class="chip">第 ${i + 1} / ${qs.length} 題${attempt ? `・第 ${attempt + 1} 次` : ''}</span><div class="dots ${qs.length > 12 ? 'many' : ''}">${qs.map((_, k) => `<span class="${k < i ? (res[k] ? 'ok' : 'bad') : k === i ? 'now' : ''}"></span>`).join('')}</div></div>`; }
@@ -1444,7 +1867,21 @@ try { $('#apiUrl').value = localStorage.getItem('cm2api') || ''; } catch (e) {}
 $('#btnApi').onclick = async () => { const v = $('#apiUrl').value.trim(); try { v ? localStorage.setItem('cm2api', v) : localStorage.removeItem('cm2api'); } catch (e) {} toast((await Store.ping()) ? '連上雲端了！' : '連不上，會繼續用離線模式'); };
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 Store.init();
-window.__test = { Store, showPick, makeQuiz, levelQs, wpSet, genByGid, exprOk, hasWP, renderPile, openWeak, chooseLevel, tipsOf, GOAL, gensFor, VERSIONS, startQuiz, reward, startKart, openPiggy, S };
+
+/* ===== 老師：教學影片設定 ===== */
+(function () {
+  const GL = { num: '數與位值', addsub: '二位數加減', length: '長度', rel: '加減關係', capacity: '容量', capweight: '重量', twostep: '兩步驟加減', mul: '乘法', time: '時間', shapes: '平面圖形', area: '面積', wp: '應用題' };
+  const sel = $('#vSel'); let last = '';
+  Object.keys(LS).forEach(id => { const g = id.split(':')[0]; if (g !== last) { last = g; sel.insertAdjacentHTML('beforeend', `<optgroup label="${GL[g] || g}"></optgroup>`); } sel.lastElementChild.insertAdjacentHTML('beforeend', `<option value="${id}">${esc(LS[id].n)}</option>`); });
+  const st = () => { const i = Vid.info(sel.value); $('#vState').textContent = !i ? '目前：內建動畫' : i.t === 'yt' ? `目前：YouTube 影片${i.cfg ? '（來自 config.js）' : ''}` : `目前：已上傳 mp4（${i.n || ''}）`; };
+  sel.onchange = st; st();
+  $('#vSaveUrl').onclick = () => { if (!Vid.setYt(sel.value, $('#vUrl').value)) return toast('看不懂這個 YouTube 連結，請貼完整網址'); $('#vUrl').value = ''; st(); toast('已儲存'); };
+  $('#vFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 150 * 1024 * 1024) return toast('檔案太大（上限 150MB）'); try { await Vid.putFile(sel.value, f); st(); toast('已上傳'); } catch (err) { toast('上傳失敗，請換較小的檔案'); } e.target.value = ''; };
+  $('#vDel').onclick = async () => { await Vid.remove(sel.value); st(); toast('已改回內建動畫'); };
+  $('#vPrev').onclick = () => playLesson(sel.value, document.body, () => {}, { modal: true, doneText: '關閉預覽' });
+})();
+
+window.__test = { lessonId, LS, playLesson, Vid, Store, showPick, makeQuiz, levelQs, wpSet, genByGid, exprOk, hasWP, renderPile, openWeak, chooseLevel, tipsOf, GOAL, gensFor, VERSIONS, startQuiz, reward, startKart, openPiggy, S };
 }
 </script>
 </body>
