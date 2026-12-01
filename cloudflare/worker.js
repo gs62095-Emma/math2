@@ -1,4 +1,4 @@
-// 糖果數學樂園 二上 — 雲端 API（Cloudflare Worker + D1）
+// 小長頸鹿數學探險隊 二上 — 雲端 API（Cloudflare Worker + D1）
 // 網站放在 GitHub Pages，這裡只負責存檔、排行榜、老師確認兌換。
 const GOAL = 350;
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
