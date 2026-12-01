@@ -688,7 +688,7 @@ const Store = {
   async hwSave(code, pin, hw) {
     if (apiBase()) { this._needCloud(); return await this.api('hwsave', { code, pin, hw }); }
     const d = this._db(), c = this._cls(d, code); if (c.pin !== pin) throw new Error('密碼不對'); c.hw = c.hw || [];
-    const rec = { title: hw.title, descr: hw.descr, coins: !!hw.coins, target: hw.target || [], items: hw.items };
+    const rec = { title: hw.title, descr: hw.descr, coins: !!hw.coins, due: /^\d{4}-\d{2}-\d{2}$/.test(hw.due || '') ? hw.due : '', mins: Math.max(0, Math.min(180, parseInt(hw.mins, 10) || 0)), shuf: !!hw.shuf, target: hw.target || [], items: hw.items };
     if (hw.id) {
       const old = c.hw.find(x => String(x.id) === String(hw.id)); if (!old) throw new Error('找不到這份作業');
       const used = Object.values(c.students).some(s => s.hwres && s.hwres[String(old.id)]);
@@ -1717,7 +1717,8 @@ function startQuiz(opts = {}) {
   let i = 0, attempt = 0, submitted = false, choiceTimer, confettiTimer;
   const visit = screenVisit;
   const student = { code: S.code, seat: S.seat };
-  cleanup = () => { clearTimeout(choiceTimer); clearTimeout(confettiTimer); };
+  let tm = 0, timedOut = false;
+  cleanup = () => { clearTimeout(choiceTimer); clearTimeout(confettiTimer); clearInterval(tm); };
   const res = [], wd = {}, tries = []; const HW = opts.hw || null; const stage = $('#stage');
   const addW = (g, d) => { if (g) wd[g] = (wd[g] || 0) + d; };
   const next = () => { attempt = 0; if (i >= qs.length) return finish(); render(qs[i]); };
@@ -1735,8 +1736,8 @@ function startQuiz(opts = {}) {
       if (HW.mode === 'preview') note = '這是預覽，不會記錄成績。';
       else if (HW.mode === 'practice') note = '這是再練習，不會重複計分或給金幣。';
       else {
-        coins = HW.coins ? Math.min(40, Math.floor(ok / 2)) : 0;
-        try { const me = await Store.progress(student.code, student.seat, { hw: HW.id, hr: qs.map((_, k) => [res[k] ? 1 : 0, tries[k] || 1]), addCoins: coins }); if (S.me && student.seat === S.seat) S.me = me; note = '成績已交給老師！'; }
+        coins = HW.coins ? Math.min(40, Math.round(ok * 0.1)) : 0;
+        try { const me = await Store.progress(student.code, student.seat, { hw: HW.id, hr: (() => { const hr = Array.from({ length: HW.h.items.length }, () => [0, 1]); qs.forEach((q, k) => { if (q.hwIdx != null) hr[q.hwIdx] = [res[k] ? 1 : 0, tries[k] || 1]; }); return hr; })(), addCoins: coins }); if (S.me && student.seat === S.seat) S.me = me; note = '成績已交給老師！'; }
         catch (e) { toast('作業成績儲存失敗：' + e.message); note = '成績沒有送出，請重新連線後再做一次。'; coins = 0; }
       }
       stage.innerHTML = `<div class="center" style="padding:30px 0"><div style="font-size:70px">📮</div><h2>作業完成！</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題</p>${coins ? `<p style="font-size:22px">🪙 獲得 <b class="num">${coins}</b> 枚金幣</p>` : ''}<p class="muted">${note}</p><button class="btn" id="bk">${HW.back === 'T' ? '回到出題區' : '回老師作業'}</button></div>`;
@@ -1782,7 +1783,7 @@ function startQuiz(opts = {}) {
     }
     else overlay('😮', '正確答案在這裡', `<p class="tip">✅ ${esc(ansText(q))}</p><p class="tip">📖 ${esc(t.concept)}</p><p class="muted">這題已放進「多次錯題區」，之後再練習！</p>`, i + 1 >= qs.length ? '看成績' : '下一題', () => { i++; next(); });
   }
-  function head() { return `<div class="qhead"><span class="chip">第 ${i + 1} / ${qs.length} 題${attempt ? `・第 ${attempt + 1} 次` : ''}</span><div class="dots ${qs.length > 12 ? 'many' : ''}">${qs.map((_, k) => `<span class="${k < i ? (res[k] ? 'ok' : 'bad') : k === i ? 'now' : ''}"></span>`).join('')}</div></div>`; }
+  function head() { return `<div class="qhead"><span class="chip">第 ${i + 1} / ${qs.length} 題${attempt ? `・第 ${attempt + 1} 次` : ''}</span>${HW && HW.h.mins && HW.mode !== 'practice' ? '<span class="chip" id="hwTm">⏱</span>' : ''}<div class="dots ${qs.length > 12 ? 'many' : ''}">${qs.map((_, k) => `<span class="${k < i ? (res[k] ? 'ok' : 'bad') : k === i ? 'now' : ''}"></span>`).join('')}</div></div>`; }
   function render(q) {
     submitted = false;
     S.curQ = q;
@@ -1803,6 +1804,21 @@ function startQuiz(opts = {}) {
       else if (q.mode === 'bar') barInput(A, q, v => judge(v === q.a));
       else numberInput(A, v => judge(v === q.a), q.unit);
     }
+  }
+  if (HW && HW.h.mins && HW.mode !== 'practice') {
+    const end = Date.now() + HW.h.mins * 60000;
+    const tick = () => {
+      if (visit !== screenVisit) { clearInterval(tm); return; }
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000)), el = document.getElementById('hwTm');
+      if (el) { el.textContent = `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; el.style.background = left <= 30 ? '#FFE0E6' : ''; }
+      if (left <= 0 && !timedOut) {
+        timedOut = true; clearInterval(tm); submitted = true; clearTimeout(choiceTimer);
+        document.querySelectorAll('.feedback').forEach(f => f.remove());
+        qs.forEach((_, k) => { if (res[k] === undefined) { res[k] = false; tries[k] = 3; } });
+        toast('時間到！已自動交卷'); finish();
+      }
+    };
+    tm = setInterval(tick, 500); window.__hwTick = tick;
   }
   next();
 }
@@ -2256,18 +2272,23 @@ const hwBank = () => window.BANK || [];
 const hwBankMap = () => hwBank()._m || (hwBank()._m = new Map(hwBank().map(x => [x.id, x])));
 const hwUnitName = e => { const v = HWV[e.v]; const u = v && VERSIONS[v[0]].units[e.u - 1]; return u ? u[0] : '第 ' + e.u + ' 單元'; };
 const hwLabel = it => it.c ? it.c.q : (hwBankMap().get(it.b) || {}).p || it.b;
-function hwBuild(items) {
-  return items.map((it, idx) => {
+function hashStr(s) { let a = 2166136261; for (const ch of String(s)) { a ^= ch.codePointAt(0); a = Math.imul(a, 16777619); } return a >>> 0; }
+function hwBuild(items, shufSeed) {
+  const qs = items.map((it, idx) => { const q = hwBuild1(it); if (q) q.hwIdx = idx; return q; }).filter(Boolean);
+  return shufSeed == null ? qs : withSeed(shufSeed, () => shuffle(qs));
+}
+function hwBuild1(it) {
+  {
     if (it.c) {
       const c = it.c;
       if (c.k === 'choice') return { kind: 'choice', q: esc(c.q), c: shuffle(c.c), a: c.a, hint: c.h || '', concept: c.h || '', custom: 1 };
       return { kind: 'input', q: esc(c.q), a: c.a, cu: c.u || '', hint: c.h || '', concept: c.h || '', custom: 1 };
     }
     return bankQ({ id: it.b, g: it.g, s: it.s });
-  }).filter(Boolean);
+  }
 }
 function hwPlay(h, mode) {   // mode: '' 正式 / 'practice' 練習 / 'preview' 預覽
-  const qs = hwBuild(h.items);
+  const qs = hwBuild(h.items, h.shuf && mode !== 'preview' ? hashStr(S.seat + '|' + h.id) : null);
   if (!qs.length) return toast('這份作業沒有可作答的題目');
   if (mode === 'preview') S.me = S.me || { weak: {}, stars: {}, coins: 0, acc: {} };
   startQuiz({ qs, mode: 'hw', title: `📮 ${h.title}${mode === 'preview' ? '（預覽）' : mode === 'practice' ? '（再練習）' : ''}`, hw: { id: h.id, coins: !!h.coins, mode, back: mode === 'preview' ? 'T' : 'S', h } });
@@ -2279,15 +2300,15 @@ async function openHW() {
   if (visit !== screenVisit) return;
   if (!list.length) { box.innerHTML = '<div class="card center" style="padding:30px"><div style="font-size:64px">📭</div><h2>老師還沒有出作業</h2><p class="muted">有新作業時，首頁的「老師作業」會出現紅色數字喔！</p></div>'; return; }
   box.innerHTML = list.map(h => {
-    const d = h.res; const n = h.items.length;
-    return `<div class="card hwrow" style="margin-bottom:12px"><div><b style="font-size:20px">${esc(h.title)}</b>${h.coins ? ' <span class="tg">有金幣</span>' : ''}<div class="muted">${esc(h.descr || '')}</div><div class="muted">共 ${n} 題${d ? `・你第一次就答對 <b>${d.score}</b> / ${d.total}` : ''}</div></div><div>${d ? `<button class="btn ghost sm" data-hp="${h.id}">再練習一次</button>` : `<button class="btn" data-hs="${h.id}">開始作答</button>`}</div></div>`;
+    const d = h.res; const n = h.items.length, late = h.due && localDay() > h.due;
+    return `<div class="card hwrow" style="margin-bottom:12px"><div><b style="font-size:20px">${esc(h.title)}</b>${h.coins ? ' <span class="tg">有金幣</span>' : ''}<div class="muted">${esc(h.descr || '')}</div><div class="muted">共 ${n} 題${h.mins ? `・限時 ${h.mins} 分鐘` : ''}${h.due ? `・截止 ${esc(h.due)}${late ? '（已截止）' : ''}` : ''}${d ? `・你第一次就答對 <b>${d.score}</b> / ${d.total}` : ''}</div></div><div>${d || late ? `<button class="btn ghost sm" data-hp="${h.id}">${late && !d ? '已截止・只能練習' : '再練習一次'}</button>` : `<button class="btn" data-hs="${h.id}">開始作答</button>`}</div></div>`;
   }).join('');
   box.onclick = e => { const b = e.target.closest('[data-hs],[data-hp]'); if (!b) return; const id = b.dataset.hs || b.dataset.hp, h = list.find(x => String(x.id) === String(id)); if (h) hwPlay(h, b.dataset.hp ? 'practice' : ''); };
 }
 $('#btnHW').onclick = openHW;
 async function hwBadge() {
   const bd = $('#hwBadge'); if (!bd || !S.seat) return;
-  try { const l = await Store.hwMine(S.code, S.seat); const n = l.filter(h => !h.res).length; bd.textContent = n; bd.classList.toggle('hide', !n); } catch (e) { bd.classList.add('hide'); }
+  try { const l = await Store.hwMine(S.code, S.seat); const n = l.filter(h => !h.res && !(h.due && localDay() > h.due)).length; bd.textContent = n; bd.classList.toggle('hide', !n); } catch (e) { bd.classList.add('hide'); }
 }
 /* --- 老師端 --- */
 const HWS = { h: null, students: [], sel: new Set() };
@@ -2296,7 +2317,7 @@ async function hwRefresh() {
   const box = $('#hwList'); if (!S.pin) return;
   try {
     const list = await Store.hwList(S.code, S.pin);
-    box.innerHTML = list.length ? list.map(h => `<div class="hwrow"><div><b>${esc(h.title)}</b> <span class="muted">${h.items.length} 題・${h.target.length ? '指定 ' + h.target.length + ' 人' : '全班'}・${h.coins ? '有金幣' : '無金幣'}・已交 ${h.done} 人</span></div><div><button class="btn sm" data-hr="${h.id}">成績報告</button> <button class="btn ghost sm" data-he="${h.id}">編輯</button> <button class="btn ghost sm" data-hd="${h.id}">刪除</button></div></div>`).join('') : '<p class="muted">還沒有作業，按下方「新增作業」開始。</p>';
+    box.innerHTML = list.length ? list.map(h => `<div class="hwrow"><div><b>${esc(h.title)}</b> <span class="muted">${h.items.length} 題・${h.target.length ? '指定 ' + h.target.length + ' 人' : '全班'}・${h.coins ? '有金幣' : '無金幣'}${h.due ? '・截止 ' + esc(h.due) : ''}${h.mins ? '・限時 ' + h.mins + ' 分' : ''}${h.shuf ? '・題序隨機' : ''}・已交 ${h.done} 人</span></div><div><button class="btn sm" data-hr="${h.id}">成績報告</button> <button class="btn ghost sm" data-he="${h.id}">編輯</button> <button class="btn ghost sm" data-hd="${h.id}">刪除</button></div></div>`).join('') : '<p class="muted">還沒有作業，按下方「新增作業」開始。</p>';
     box._list = list;
   } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
 }
@@ -2317,7 +2338,9 @@ async function hwEditor(h) {
   <div class="card"><h2>① 基本設定</h2>
     <label>作業名稱</label><input type="text" id="hwT" maxlength="40" value="${esc(h.title)}">
     <label>說明（選填）</label><input type="text" id="hwD" maxlength="200" value="${esc(h.descr || '')}">
-    <label><input type="checkbox" id="hwC" ${h.coins ? 'checked' : ''}> 完成後給金幣（每答對 2 題（第一次就對）得 1 枚，最多 40 枚）</label>
+    <label><input type="checkbox" id="hwC" ${h.coins ? 'checked' : ''}> 完成後給金幣（第一次就答對的題數 × 0.1，四捨五入，最多 40 枚）</label>
+    <div class="g2" style="margin-top:8px"><label>截止日（選填，當天結束前可交）<input type="date" id="hwDue" value="${esc(h.due || '')}"></label><label>整份限時（分鐘，0＝不限）<input type="number" id="hwMin" min="0" max="180" value="${+h.mins || 0}"></label></div>
+    <label><input type="checkbox" id="hwShuf" ${h.shuf ? 'checked' : ''}> 每位學生的題目順序都不同（防抄答案）</label>
     <div style="margin-top:8px"><label>發給誰</label><div><label><input type="radio" name="hwW" value="all" ${h.target.length ? '' : 'checked'}> 全班</label> <label><input type="radio" name="hwW" value="some" ${h.target.length ? 'checked' : ''}> 指定學生</label></div>
     <div id="hwWho" class="${h.target.length ? '' : 'hide'}">${HWS.students.length ? HWS.students.map(s => `<label style="margin-right:10px"><input type="checkbox" data-who="${esc(s)}" ${h.target.includes(s) ? 'checked' : ''}> ${esc(s)}</label>`).join('') : '<span class="muted">還沒有學生登入過；可直接輸入名字（用逗號分隔）：</span>'}
     <input type="text" id="hwWhoTxt" placeholder="額外名字，用逗號分隔" value="${esc(h.target.filter(s => !HWS.students.includes(s)).join(','))}"></div></div></div>
@@ -2391,12 +2414,12 @@ async function hwEditor(h) {
     renderItems(); renderPick(); };
   box.querySelectorAll('[name=hwW]').forEach(r => r.onchange = () => $b('#hwWho').classList.toggle('hide', box.querySelector('[name=hwW]:checked').value === 'all'));
   const collect = () => {
-    const H = HWS.h; H.title = $b('#hwT').value.trim(); H.descr = $b('#hwD').value.trim(); H.coins = $b('#hwC').checked;
+    const H = HWS.h; H.title = $b('#hwT').value.trim(); H.descr = $b('#hwD').value.trim(); H.coins = $b('#hwC').checked; H.due = $b('#hwDue').value || ''; H.mins = Math.max(0, Math.min(180, parseInt($b('#hwMin').value, 10) || 0)); H.shuf = $b('#hwShuf').checked;
     if (box.querySelector('[name=hwW]:checked').value === 'all') H.target = [];
     else H.target = [...new Set([...box.querySelectorAll('[data-who]:checked')].map(c => c.dataset.who).concat($b('#hwWhoTxt').value.split(/[,，、\s]+/).map(cleanName).filter(Boolean)))];
     return H;
   };
-  $b('#hwPrev').onclick = () => { const H = collect(); if (!H.items.length) return toast('請先加入題目'); window.__hwReturn = () => hwEditor(H); hwPlay({ ...H, title: H.title || '預覽' }, 'preview'); };
+  $b('#hwPrev').onclick = () => { const H = collect(); if (!H.items.length) return toast('請先加入題目'); window.__hwReturn = () => hwEditor(H); hwPlay({ ...H, title: H.title || '預覽', mins: 0 }, 'preview'); };
   $b('#hwSave').onclick = async () => {
     const H = collect(); if (!H.title) return toast('請填作業名稱'); if (!H.items.length) return toast('請先加入題目');
     if (box.querySelector('[name=hwW]:checked').value === 'some' && !H.target.length) return toast('請勾選要發給的學生');

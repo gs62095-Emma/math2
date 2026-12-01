@@ -112,8 +112,10 @@ function cleanItems(arr) {
   }
   return out;
 }
+const cleanDue = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d) : '';
+const cleanMins = n => Math.max(0, Math.min(180, parseInt(n, 10) || 0));
 const cleanTarget = t => Array.isArray(t) ? [...new Set(t.map(cleanSeat).filter(Boolean))].slice(0, 60) : [];
-const hwRow = r => ({ id: r.id, title: r.title, descr: r.descr, coins: !!r.coins, target: JSON.parse(r.target || '[]'), items: JSON.parse(r.items || '[]'), created: r.created });
+const hwRow = r => ({ id: r.id, title: r.title, descr: r.descr, coins: !!r.coins, due: r.due || '', mins: r.mins | 0, shuf: !!r.shuf, target: JSON.parse(r.target || '[]'), items: JSON.parse(r.items || '[]'), created: r.created });
 function hwWrites(db, code, seat, fresh, guarded) {
   const out = [];
   for (const e of fresh) {
@@ -122,7 +124,7 @@ function hwWrites(db, code, seat, fresh, guarded) {
     const hr = e.hr.map(x => Array.isArray(x) ? [x[0] ? 1 : 0, Math.max(1, Math.min(3, x[1] | 0 || 1))] : null);
     if (hr.includes(null)) continue;
     const score = hr.reduce((a, x) => a + x[0], 0);
-    out.push(guarded("INSERT INTO m2_hwres (code, hw, seat, res, score, total) SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM m2_hw WHERE id=? AND code=?) AND /*current*/ ON CONFLICT (code, hw, seat) DO NOTHING",
+    out.push(guarded("INSERT INTO m2_hwres (code, hw, seat, res, score, total) SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM m2_hw WHERE id=? AND code=? AND (due='' OR due >= date('now','+8 hours'))) AND /*current*/ ON CONFLICT (code, hw, seat) DO NOTHING",
       code, id, seat, JSON.stringify(hr), score, hr.length, id, code));
   }
   return out;
@@ -210,11 +212,11 @@ export default {
             const n = await db.prepare('SELECT COUNT(*) n FROM m2_hwres WHERE hw=? AND code=?').bind(id, code).first();
             let items = old.items;
             if (!n.n) { const it = cleanItems(h.items); if (!it) return err('題目內容不正確'); items = JSON.stringify(it); }
-            await db.prepare('UPDATE m2_hw SET title=?, descr=?, coins=?, target=?, items=? WHERE id=? AND code=?').bind(title, txt(h.descr, 200), h.coins ? 1 : 0, JSON.stringify(target), items, id, code).run();
+            await db.prepare('UPDATE m2_hw SET title=?, descr=?, coins=?, due=?, mins=?, shuf=?, target=?, items=? WHERE id=? AND code=?').bind(title, txt(h.descr, 200), h.coins ? 1 : 0, cleanDue(h.due), cleanMins(h.mins), h.shuf ? 1 : 0, JSON.stringify(target), items, id, code).run();
             return json({ ok: true, id });
           }
           const it = cleanItems(h.items); if (!it) return err('請先加入題目（最多 60 題）');
-          const r = await db.prepare('INSERT INTO m2_hw (code, title, descr, coins, target, items) VALUES (?, ?, ?, ?, ?, ?)').bind(code, title, txt(h.descr, 200), h.coins ? 1 : 0, JSON.stringify(target), JSON.stringify(it)).run();
+          const r = await db.prepare('INSERT INTO m2_hw (code, title, descr, coins, due, mins, shuf, target, items) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(code, title, txt(h.descr, 200), h.coins ? 1 : 0, cleanDue(h.due), cleanMins(h.mins), h.shuf ? 1 : 0, JSON.stringify(target), JSON.stringify(it)).run();
           const row = await db.prepare('SELECT id FROM m2_hw WHERE code=? ORDER BY id DESC LIMIT 1').bind(code).first();
           return json({ ok: true, id: row.id });
         }
