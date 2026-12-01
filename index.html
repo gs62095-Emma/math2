@@ -999,7 +999,7 @@ function startKey() {
     arena.insertAdjacentHTML('beforeend', `<div class="holes">${Array.from({ length: 9 }, () => `<div class="hole"><button class="mole">${moleSVG()}<span class="tag"></span></button></div>`).join('')}</div>`);
     moles = [...arena.querySelectorAll('.mole')];
     moleRound();
-    timer = setInterval(moleRound, 2600);
+    timer = setInterval(moleRound, Math.max(2000, +CFG.moleMs || 4500));
   } else {
     spawn();
     timer = setInterval(spawn, 850);
