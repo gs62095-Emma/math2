@@ -160,6 +160,8 @@ h2{font-size:30px;margin:4px 0 10px;line-height:1.15}
 .timer.hurry{color:#fff;background:#FF5A7A;animation:beat 1s infinite}
 @keyframes beat{50%{transform:scale(1.08)}}
 .ctl{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:space-between;padding:0 10px}
+.ctl #kB{width:96px;font-size:36px;background:rgba(255,225,225,.92);touch-action:none;user-select:none}
+.ctl #kB.on{background:#FF6F6F}
 .ctl button{width:110px;height:90px;border-radius:24px;background:rgba(255,255,255,.85);font-size:44px;box-shadow:0 5px 0 rgba(0,0,0,.15)}
 /* piggy */
 .pigbox{position:relative;width:min(300px,80vw);margin:0 auto}
@@ -385,11 +387,11 @@ body:not(.nozy) .choices button{line-height:1.6}
 
   <!-- 卡丁車 -->
   <section id="sKart" class="hide">
-    <div class="bar"><h1>糖果卡丁車</h1><span class="muted">← → 或點左右移動：吃金幣、躲果凍、開進正確的數學門！</span><button class="btn ghost sm" id="btnMute">音樂：開</button></div>
+    <div class="bar"><h1>糖果卡丁車</h1><span class="muted">← → 或點左右移動：吃金幣、躲果凍、開進正確的數學門！紅燈要按住煞車（空白鍵／🛑）</span><button class="btn ghost sm" id="btnMute">音樂：開</button></div>
     <div class="kartwrap">
       <canvas id="kart"></canvas>
       <div class="hud"><span class="chip coinchip"><svg width="28" height="28"><use href="#coin"/></svg><b class="num" id="kCoins">0</b></span><span class="timer" id="kTime">60</span></div>
-      <div class="ctl"><button id="kL" aria-label="往左">◀</button><button id="kR" aria-label="往右">▶</button></div>
+      <div class="ctl"><button id="kL" aria-label="往左">◀</button><button id="kB" aria-label="煞車">🛑</button><button id="kR" aria-label="往右">▶</button></div>
       <div class="feedback" id="kStart"><div><div class="msg">1 分鐘吃金幣！</div><p>吃到的金幣 × 0.1（四捨五入）存進存錢筒</p><button class="btn" id="btnKGo">開始！</button></div></div>
     </div>
   </section>
@@ -2072,7 +2074,7 @@ function startKart() {
   const cv = $('#kart'), ctx = cv.getContext('2d'); if (!ctx.roundRect) ctx.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); }; let W, H, dpr;
   const fit = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   fit(); const ro = new ResizeObserver(fit); ro.observe(cv);
-  const START_HTML = `<div><div class="msg">1 分鐘吃金幣！</div><p>吃到的金幣 × 0.1（四捨五入）存進存錢筒</p><p class="muted">電腦可以按鍵盤 ← → 左右移動，按空白鍵開始</p><button class="btn" id="btnKGo">開始！</button></div>`;
+  const START_HTML = `<div><div class="msg">1 分鐘吃金幣！</div><p>吃到的金幣 × 0.1（四捨五入）存進存錢筒</p><p class="muted">電腦可以按鍵盤 ← → 左右移動，按空白鍵開始</p><p class="muted">🚦 黃燈要準備、紅燈要<b>按住煞車</b>（空白鍵或 🛑），闖紅燈會被罰停 5 秒<br>🦝 浣熊偷金幣 · ⛰️ 斜坡飛起來 · 🐦 鵜鶘掉金幣袋</p><button class="btn" id="btnKGo">開始！</button></div>`;
   const THEMES = [
     { n: '糖果森林', img: 'bg_road', f: 'none' },
     { n: '雲朵天空', img: 'bg_road_sky', f: 'hue-rotate(160deg) saturate(.9) brightness(1.05)' },
@@ -2087,17 +2089,23 @@ function startKart() {
   const ok = i => i.complete && i.naturalWidth;
   const LX = [.29, .5, .705], laneX = l => W * LX[l];
   let started = false, paused = false, lane = 1, px = 0, objs = [], coins = 0, timeLeft = 60, elapsed = 0, running = false, last = 0, spin = 0, spawnT = 0, scroll = 0, raf = 0, over = false;
+  let brake = false, pen = 0, penSec = 0, fly = 0, lightT = 18, rampT = 9, racT = 14, peliT = 11, rac = null, peli = null, lastLaneT = -9;
   let inv = 0, boost = 0, magnet = 0, slow = 0, evT = 12, evMode = null, evLeft = 0, evAcc = 0, evStep = 0, gateDone = 0, gate = null, powT = 6, waveT = 0, bossHit = false, bossOn = false, banner = { t: 0, s: '' }, pops = [];
   $('#kCoins').textContent = 0; $('#kTime').textContent = 60; $('#kTime').classList.remove('hurry'); $('#kStart').innerHTML = START_HTML; $('#kStart').classList.remove('hide');
   const say = (s, t = 2) => banner = { t, s };
   const pop = (x, y, txt, col = '#fff') => pops.push({ x, y, txt, col, t: 1 });
-  const move = d => { if (!running) return; lane = Math.max(0, Math.min(2, lane + d)); };
+  const move = d => { if (!running || pen > 0 || fly > 0) return; const nl = Math.max(0, Math.min(2, lane + d)); if (nl !== lane) { lane = nl; lastLaneT = elapsed; if (rac && rac.ph === 'side' && rac.t > .45) rac.dodged = true; } };
+  const syncB = () => $('#kB').classList.toggle('on', brake);
   $('#kL').onclick = () => move(-1); $('#kR').onclick = () => move(1);
   const key = e => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) move(e.key === 'ArrowLeft' ? -1 : 1); }
     else if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('button:not(#btnKGo)') && !started && !over && !e.repeat) { e.preventDefault(); const g = $('#btnKGo'); g && g.click(); }
+    else if (e.key === ' ' && started && !over) { e.preventDefault(); brake = true; syncB(); }
   };
-  document.addEventListener('keydown', key);
+  const keyUp = e => { if (e.key === ' ') { brake = false; syncB(); } };
+  document.addEventListener('keydown', key); document.addEventListener('keyup', keyUp);
+  const kb = $('#kB'); kb.onpointerdown = e => { e.preventDefault(); brake = true; syncB(); try { kb.setPointerCapture(e.pointerId); } catch (er) {} };
+  kb.onpointerup = kb.onpointercancel = kb.onlostpointercapture = () => { brake = false; syncB(); };
   let sx = null; cv.onpointerdown = e => { if (e.isPrimary && sx === null) { sx = e.clientX; cv.setPointerCapture(e.pointerId); } }; cv.onpointercancel = () => sx = null; cv.onpointerup = e => { if (!e.isPrimary || sx === null) return; const dx = e.clientX - sx; if (Math.abs(dx) > 30) move(dx > 0 ? 1 : -1); else move(e.clientX - cv.getBoundingClientRect().left < W / 2 ? -1 : 1); sx = null; };
   function gateQ() {
     const key = (VERSIONS[S.ver].units[S.unit] || [])[1], gens = (key && gensFor(key)) || [];
@@ -2127,6 +2135,8 @@ function startKart() {
     const x = laneX(o.l);
     if (o.type === 'coin') { coins += boost > 0 ? 2 : 1; $('#kCoins').textContent = coins; sfx.coin(); }
     else if (o.type === 'big') { coins += 5; $('#kCoins').textContent = coins; sfx.coin(); pop(x, H - 150, '+5', '#FFD447'); }
+    else if (o.type === 'bag') { coins += 8; $('#kCoins').textContent = coins; sfx.coin(); pop(x, H - 150, '金幣袋 +8', '#FFD447'); }
+    else if (o.type === 'ramp') { fly = 1.5; sfx.win(); say('🚀 飛起來啦！', 1.2); }
     else if (POW[o.type]) { sfx.win(); say(POW[o.type][1], 1.6); if (o.type === 'star') inv = 5; else if (o.type === 'rainbow') boost = 4; else magnet = 6; }
     else if (inv > 0) { pop(x, H - 150, '無敵！', '#FFD447'); }
     else if (o.type === 'ice') { slow = 2; sfx.bad(); pop(x, H - 150, '黏住了…', '#9FDBFF'); }
@@ -2147,6 +2157,13 @@ function startKart() {
     if (o.type === 'coin') { if (ok(sCoin)) ctx.drawImage(sCoin, x - 17, o.y - 17, 34, 34); else { ctx.fillStyle = '#FFC83D'; ctx.beginPath(); ctx.arc(x, o.y, 15, 0, 7); ctx.fill(); } }
     else if (o.type === 'big') { if (ok(sCoin)) ctx.drawImage(sCoin, x - 30, o.y - 30, 60, 60); ctx.fillStyle = '#fff'; ctx.font = '800 20px "Baloo 2",sans-serif'; ctx.textAlign = 'center'; ctx.fillText('×5', x, o.y + 40); }
     else if (o.type === 'jelly') { if (ok(sJelly)) ctx.drawImage(sJelly, x - 34, o.y - 28, 68, 55); else { ctx.fillStyle = '#7BC950'; ctx.beginPath(); ctx.ellipse(x, o.y, 28, 22, 0, 0, 7); ctx.fill(); } }
+    else if (o.type === 'bag') { ctx.save(); ctx.shadowColor = '#FFE04A'; ctx.shadowBlur = 14; emo('💰', x, o.y, 48); ctx.restore(); }
+    else if (o.type === 'ramp') {
+      const gw = Math.min(112, W * .2); ctx.save(); ctx.fillStyle = '#FFB347'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x - gw / 2 + 12, o.y - 32); ctx.lineTo(x + gw / 2 - 12, o.y - 32); ctx.lineTo(x + gw / 2, o.y + 34); ctx.lineTo(x - gw / 2, o.y + 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 5; for (let k = 0; k < 3; k++) { const yy = o.y - 14 + k * 17; ctx.beginPath(); ctx.moveTo(x - 20, yy + 8); ctx.lineTo(x, yy - 6); ctx.lineTo(x + 20, yy + 8); ctx.stroke(); } ctx.restore();
+    }
+    else if (o.type === 'light') drawLight(o);
     else if (o.type === 'ice') emo('🍦', x, o.y, 50);
     else if (o.type === 'bubble') emo('🫧', x, o.y, 54);
     else if (POW[o.type]) { ctx.save(); ctx.shadowColor = '#fff'; ctx.shadowBlur = 16; emo(POW[o.type][0], x, o.y, 48); ctx.restore(); }
@@ -2155,10 +2172,41 @@ function startKart() {
       o.ans.forEach((v, l) => { const gx = laneX(l), gw = Math.min(124, W * .19); ctx.fillStyle = ['#FF6FA5', '#43CFA8', '#6EC3FF'][l]; ctx.beginPath(); ctx.roundRect(gx - gw / 2, o.y - 36, gw, 72, 22); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '800 38px "Baloo 2",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, gx, o.y + 2, gw - 12); });
     }
   }
+  function violate() {
+    pen = 5; penSec = 0; brake = false; syncB(); sfx.bad(); say('🚨 闖紅燈！罰停 5 秒', 2); rac = null;
+    objs = objs.filter(o => !(o.l === lane && o.type !== 'light' && o.y > H - 260 && o.y < H - 60));
+  }
+  function drawLight(o) {
+    const L = W * .1, R2 = W * .9, y = o.y;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(W * .14, y + 28, W * .72, 8);
+    ctx.fillStyle = '#5B4A57'; ctx.fillRect(L, y - 8, R2 - L, 12); ctx.fillRect(L, y - 70, 10, 78); ctx.fillRect(R2 - 10, y - 70, 10, 78);
+    const bx = W / 2, act = o.st === 'y' ? 1 : o.st === 'r' ? 0 : 2;
+    ctx.fillStyle = '#3A2B36'; ctx.beginPath(); ctx.roundRect(bx - 28, y - 112, 56, 108, 14); ctx.fill();
+    [['#FF4D4D', '#5A2A2A'], ['#FFD84D', '#5A4F2A'], ['#4DDB7D', '#2A5A3A']].forEach(([on, off], i) => { ctx.fillStyle = i === act ? on : off; if (i === act) { ctx.shadowColor = on; ctx.shadowBlur = 18; } ctx.beginPath(); ctx.arc(bx, y - 90 + i * 32, 12, 0, 7); ctx.fill(); ctx.shadowBlur = 0; });
+    if (o.st === 'r') { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#B3203A'; ctx.lineWidth = 6; ctx.font = '800 54px "Baloo 2",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(Math.max(1, Math.ceil(o.tt)), bx + 70, y - 58); ctx.fillText(Math.max(1, Math.ceil(o.tt)), bx + 70, y - 58); }
+    ctx.restore();
+  }
+  function drawPeli(p, t) {
+    ctx.save(); ctx.translate(p.x, 70); ctx.scale(p.dir, 1);
+    const flap = Math.sin(t / 90) * .5;
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#4A2C3F'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(0, 0, 34, 18, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-30, -2); ctx.lineTo(-52, 8); ctx.lineTo(-30, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#CFE3F5'; ctx.save(); ctx.rotate(flap); ctx.beginPath(); ctx.ellipse(-4, -14, 30, 10, -.3, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(34, -12, 12, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFB03A'; ctx.beginPath(); ctx.moveTo(42, -14); ctx.lineTo(86, -8); ctx.lineTo(44, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFD27A'; ctx.beginPath(); ctx.ellipse(62, 0, 22, 8, .12, 0, Math.PI); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4A2C3F'; ctx.beginPath(); ctx.arc(38, -16, 2.6, 0, 7); ctx.fill();
+    ctx.restore();
+  }
   function frame(t) {
     const delta = last ? Math.max(0, (t - last) / 1000) : 0;
     const dt = Math.min(.05, delta); last = t;
     const speed = (260 + elapsed * 5) * (boost > 0 ? 1.55 : 1) * (slow > 0 ? .6 : 1), py = H - 130;
+    const lightO = objs.find(o => o.type === 'light' && !o.done && o.y < py - 30);
+    const braking = brake && lightO && (lightO.st === 'y' || lightO.st === 'r') && pen <= 0 && fly <= 0;
+    const eff = (pen > 0 || braking) ? 0 : (lightO && (lightO.st === 'y' || lightO.st === 'r') ? Math.min(speed, 150) : speed), moving = eff > 0, sdt = moving ? dt : 0;
     if (running) {
       elapsed += delta;
       const remaining = Math.max(0, Math.ceil(60 - elapsed));
@@ -2167,26 +2215,64 @@ function startKart() {
         if (timeLeft <= 10) { $('#kTime').classList.add('hurry'); tone(880, .05, 'square', .05); }
       }
       if (!timeLeft) { end(); return; }
-      scroll += speed * dt; spawnT -= dt; inv = Math.max(0, inv - dt); boost = Math.max(0, boost - dt); magnet = Math.max(0, magnet - dt); slow = Math.max(0, slow - dt); banner.t -= dt;
+      scroll += eff * dt; spawnT -= sdt; if (fly > 0) fly = Math.max(0, fly - dt);
+      if (pen > 0) { pen -= dt; const ps = Math.ceil(Math.max(0, pen)); if (ps !== penSec && pen > 0) { penSec = ps; tone(520, .06, 'square', .05); } if (pen <= 0) { pen = 0; penSec = 0; say('🟢 出發！', 1.2); } } inv = Math.max(0, inv - dt); boost = Math.max(0, boost - dt); magnet = Math.max(0, magnet - dt); slow = Math.max(0, slow - dt); banner.t -= dt;
       if (!gate && gateDone < 2 && timeLeft <= (gateDone ? 22 : 42)) { gateDone++; makeGate(); spawnT = 2.4; }
       if (timeLeft <= 10 && !bossOn) { bossOn = true; say(BOSS === 1 ? '果凍大王來了！躲開糖果～' : '雲朵魔王下雨了！找安全的那一道', 2.4); waveT = 1.2; }
-      if (bossOn) { waveT -= dt; if (waveT <= 0) { waveT = 1.35; const safe = R(0, 2); objs.push({ type: 'wave', y: -50, safe, l: -1 }); addCoin(safe, -50); } }
+      if (bossOn) { waveT -= sdt; if (waveT <= 0) { waveT = 1.35; const safe = R(0, 2); objs.push({ type: 'wave', y: -50, safe, l: -1 }); addCoin(safe, -50); } }
       else if (!gate) {
-        evT -= dt;
+        evT -= sdt;
         if (evT <= 0 && !evMode && timeLeft > 12) { evMode = pick(['rain', 'zig']); evLeft = evMode === 'rain' ? 2.4 : 3.2; evAcc = 0; evStep = 0; evT = R(11, 16); say(evMode === 'rain' ? '金幣雨！' : '金幣蛇行路！', 1.8); }
-        if (evMode) { evLeft -= dt; evAcc -= dt; if (evAcc <= 0) { if (evMode === 'rain') { evAcc = .3; for (let l = 0; l < 3; l++) addCoin(l, -30); } else { evAcc = .2; addCoin([0, 1, 2, 1][evStep++ % 4], -30); } } if (evLeft <= 0) evMode = null; }
+        if (evMode) { evLeft -= sdt; evAcc -= sdt; if (evAcc <= 0) { if (evMode === 'rain') { evAcc = .3; for (let l = 0; l < 3; l++) addCoin(l, -30); } else { evAcc = .2; addCoin([0, 1, 2, 1][evStep++ % 4], -30); } } if (evLeft <= 0) evMode = null; }
         else if (spawnT <= 0) { spawnT = R(35, 60) / 100; spawnNormal(); }
       }
-      objs.forEach(o => { o.y += speed * dt; if (o.x !== undefined) { if (magnet > 0 && o.type === 'coin' && Math.abs(o.l - lane) <= 1 && o.y > py - 300) o.l = lane; o.x += (laneX(o.l) - o.x) * Math.min(1, dt * 10); } });
+      objs.forEach(o => { o.y += (eff + (o.fall ? 190 : 0)) * dt; if (o.x !== undefined) { if (magnet > 0 && o.type === 'coin' && Math.abs(o.l - lane) <= 1 && o.y > py - 300) o.l = lane; o.x += (laneX(o.l) - o.x) * Math.min(1, dt * 10); } });
       if (gate && gate.y > H + 60) gate = null;
+      // --- 特殊事件：紅綠燈、斜坡、浣熊、鵜鶘 ---
+      objs.forEach(o => {
+        if (o.type !== 'light' || o.done) return;
+        if (o.st === 'g' && o.y >= 30) { o.st = 'y'; o.tt = 1.6; say('🟡 黃燈！準備按煞車（空白鍵）', 1.5); }
+        else if (o.st === 'y') { o.tt -= dt; if (o.tt <= 0) { o.st = 'r'; o.tt = 3; say('🔴 紅燈！按住煞車不要放', 2.2); sfx.bad(); } }
+        else if (o.st === 'r') { o.tt -= dt; if (o.tt <= 0) { o.st = 'g2'; say('🟢 綠燈！放開煞車', 1.2); sfx.coin(); } }
+      });
+      if (moving) { lightT -= dt; rampT -= dt; racT -= dt; peliT -= dt; }
+      const calm = !gate && !bossOn && !evMode && pen <= 0 && fly <= 0 && timeLeft > 8;
+      const busy = !!rac || !!peli || objs.some(o => (o.type === 'light' && !o.done) || o.type === 'ramp');
+      if (calm && !busy && moving) {
+        if (lightT <= 0 && timeLeft > 14) { lightT = R(17, 24); objs.push({ type: 'light', y: -60, st: 'g', tt: 0, l: -1 }); }
+        else if (rampT <= 0) { rampT = R(12, 18); const l = R(0, 2); objs.push({ type: 'ramp', l, y: -50, x: laneX(l) }); for (let k = 0; k < 8; k++) addCoin(l, -140 - k * 46); say('⛰️ 斜坡！衝上去飛起來', 1.6); }
+        else if (racT <= 0 && timeLeft > 10) { racT = R(15, 22); const side = Math.random() < .5 ? -1 : 1; rac = { ph: 'in', side, x: side < 0 ? -50 : W + 50, t: 0, got: 0 }; say('🦝 偷金幣的浣熊！看到「！」就換車道', 2.4); }
+        else if (peliT <= 0) { peliT = R(14, 21); const dir = Math.random() < .5 ? 1 : -1; peli = { x: dir > 0 ? -90 : W + 90, dir, ls: shuffle([0, 1, 2]).slice(0, 2), d: {} }; say('🐦 鵜鶘送金幣袋來了！', 1.8); }
+      }
+      if (rac && pen <= 0) {
+        const tx = px + rac.side * 64;
+        if (rac.ph === 'in') { rac.x += Math.sign(tx - rac.x) * 520 * dt; if (Math.abs(rac.x - tx) < 18) { rac.ph = 'side'; rac.t = 0; } }
+        else if (rac.ph === 'side') {
+          rac.x += (tx - rac.x) * Math.min(1, dt * 9); rac.t += dt;
+          if (rac.t >= 1.3) {
+            if (rac.dodged || fly > 0 || inv > 0) { pop(px, py - 70, inv > 0 ? '無敵！浣熊被彈開' : '甩開浣熊！', '#9FDBFF'); sfx.win(); }
+            else { const n = Math.min(coins, 5); coins -= n; rac.got = n; $('#kCoins').textContent = coins; sfx.bad(); pop(px, py - 70, n ? `浣熊偷走 ${n} 枚！` : '浣熊空手而回', '#FF8FA3'); }
+            rac.ph = 'flee';
+          }
+        } else { rac.x += rac.side * 560 * dt; if (rac.x < -80 || rac.x > W + 80) rac = null; }
+      }
+      if (peli) {
+        const prev = peli.x; peli.x += peli.dir * 340 * dt;
+        peli.ls.forEach(l => { const lx = laneX(l); if (!peli.d[l] && ((peli.dir > 0 && prev < lx && peli.x >= lx) || (peli.dir < 0 && prev > lx && peli.x <= lx))) { peli.d[l] = 1; objs.push({ type: 'bag', l, y: 96, x: lx, fall: true }); } });
+        if (peli.x < -130 || peli.x > W + 130) peli = null;
+      }
       if (spin > 0) spin = Math.max(0, spin - dt);
     }
-    px += (laneX(lane) - px) * Math.min(1, dt * 14 || 1);
+    px += ((pen > 0 ? (lane === 2 ? W * .95 : W * .05) : laneX(lane)) - px) * Math.min(1, dt * (pen > 0 ? 6 : 14) || 1);
     objs = objs.filter(o => {
       if (o.y > H + 60) return false;
       if (!running) return true;
-      if (o.type === 'gate') { if (!o.done && Math.abs(o.y - py) < 44) { o.done = true; if (o.ans[lane] === o.a) { coins += 12; $('#kCoins').textContent = coins; sfx.win(); pop(px, py - 60, '答對 +12！', '#FFD447'); } else { if (inv <= 0) spin = 1; sfx.bad(); pop(px, py - 60, `答案是 ${o.a}`, '#fff'); } } return true; }
-      if (o.type === 'wave') { if (!o.done && Math.abs(o.y - py) < 34) { o.done = true; if (lane !== o.safe) hit({ type: 'wave', l: lane }); } return true; }
+      if (pen > 0) return true;
+      if (o.type === 'light') { if (!o.done && o.y >= py - 30) { o.done = true; if (o.st === 'r') violate(); } return true; }
+      if (o.type === 'ramp') { if (o.l === lane && Math.abs(o.y - py) < 40 && fly <= 0) { hit(o); return false; } return true; }
+      if (o.type === 'gate') { if (!o.done && Math.abs(o.y - py) < 44) { o.done = true; if (fly > 0) return true; if (o.ans[lane] === o.a) { coins += 12; $('#kCoins').textContent = coins; sfx.win(); pop(px, py - 60, '答對 +12！', '#FFD447'); } else { if (inv <= 0) spin = 1; sfx.bad(); pop(px, py - 60, `答案是 ${o.a}`, '#fff'); } } return true; }
+      if (o.type === 'wave') { if (!o.done && Math.abs(o.y - py) < 34) { o.done = true; if (fly <= 0 && lane !== o.safe) hit({ type: 'wave', l: lane }); } return true; }
+      if (fly > 0 && (o.type === 'jelly' || o.type === 'ice' || o.type === 'bubble')) return true;
       if (spin <= 0 && o.l === lane && Math.abs(o.y - py) < 36) { hit(o); return false; }
       return true;
     });
@@ -2196,14 +2282,23 @@ function startKart() {
     if (ok(rimg)) { ctx.save(); ctx.filter = rfilter(); for (let y = off - ih; y < H; y += ih) ctx.drawImage(rimg, 0, y, iw, ih + 1); ctx.restore(); }
     objs.forEach(drawObj);
     if (bossOn) { ctx.save(); ctx.globalAlpha = .95; if (BOSS === 1) { if (ok(sKing)) ctx.drawImage(sKing, W / 2 - 70, 16 + Math.sin(t / 200) * 6, 140, 113); ctx.font = '40px serif'; ctx.textAlign = 'center'; ctx.fillText('👑', W / 2, 18); } else { emo('☁️', W / 2 - 80, 50, 90); emo('☁️', W / 2 + 80, 50, 90); emo('⛈️', W / 2, 60, 100); } ctx.restore(); }
+    if (peli) drawPeli(peli, t);
+    if (rac) { emo('🦝', rac.x, py - 6, 54); if (rac.ph === 'side' && rac.t > .5) emo('❗', rac.x, py - 52, 34); if (rac.ph === 'flee' && rac.got) emo('💰', rac.x, py - 50, 30); }
+    if (pen > 0) {
+      ctx.save(); ctx.fillStyle = 'rgba(60,20,40,.5)'; ctx.fillRect(0, 0, W, H); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff'; ctx.font = '800 28px "PingFang TC","Microsoft JhengHei",sans-serif'; ctx.fillText('🚨 闖紅燈！在場外停車', W / 2, H * .16);
+      ctx.fillStyle = '#FFD447'; ctx.strokeStyle = '#4A2C3F'; ctx.lineWidth = 9; ctx.font = '800 130px "Baloo 2",sans-serif'; const pn = Math.max(1, Math.ceil(pen)); ctx.strokeText(pn, W / 2, H * .33); ctx.fillText(pn, W / 2, H * .33); ctx.restore();
+    }
     if (magnet > 0) emo('🧲', px, py - 66, 30);
-    drawKart(px, py);
+    if (fly > 0) { const lift = Math.sin(Math.PI * (1 - fly / 1.5)) * 80; ctx.save(); ctx.globalAlpha = .28; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(px, py + 30, 30 - lift * .15, 9, 0, 0, 7); ctx.fill(); ctx.restore(); drawKart(px, py - lift); }
+    else drawKart(px, py);
     if (gate) { ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); const gw = Math.min(340, W - 16); ctx.roundRect(W / 2 - gw / 2, 62, gw, 56, 20); ctx.fill(); ctx.fillStyle = '#4A2C3F'; ctx.font = '800 28px "Baloo 2","PingFang TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(gate.t, W / 2, 91, gw - 20); }
     if (banner.t > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, banner.t * 2); ctx.fillStyle = 'rgba(255,111,165,.95)'; ctx.font = '800 28px "PingFang TC","Microsoft JhengHei",sans-serif'; const w = Math.min(W - 16, ctx.measureText(banner.s).width + 40); ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, H * .5 - 10, w, 54, 27); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(banner.s, W / 2, H * .5 + 18, w - 20); ctx.restore(); }
     pops = pops.filter(p => (p.t -= dt) > 0); pops.forEach(p => { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.col; ctx.strokeStyle = '#4A2C3F'; ctx.lineWidth = 5; ctx.font = '800 30px "Baloo 2","PingFang TC",sans-serif'; ctx.textAlign = 'center'; const yy = p.y - (1 - p.t) * 50; ctx.strokeText(p.txt, p.x, yy); ctx.fillText(p.txt, p.x, yy); ctx.globalAlpha = 1; });
     raf = requestAnimationFrame(frame);
   }
   px = laneX(1); raf = requestAnimationFrame(frame);
+  window.__kart = { spawn(type) { const l = lane; if (type === 'light') objs.push({ type: 'light', y: -60, st: 'g', tt: 0, l: -1 }); else if (type === 'ramp') { objs.push({ type: 'ramp', l, y: -50, x: laneX(l) }); for (let k = 0; k < 8; k++) addCoin(l, -140 - k * 46); } else if (type === 'rac') rac = { ph: 'in', side: -1, x: -50, t: 0, got: 0 }; else if (type === 'peli') peli = { x: -90, dir: 1, ls: [0, 1, 2], d: {} }; }, state: () => ({ coins, fly, pen, brake, lane, objs: objs.map(o => o.type + (o.st ? ':' + o.st : '')), rac: rac && rac.ph, peli: !!peli, timeLeft }), setCoins(n) { coins = n; }, noRandom() { lightT = rampT = racT = peliT = 999; }, brakeKey(v) { brake = v; } };
   $('#btnKGo').onclick = () => {
     if (started || over) return; started = true;
     $('#kStart').classList.add('hide'); running = true; ac(); bgmStart(); say('🌈 ' + th.n, 2);
@@ -2225,7 +2320,7 @@ function startKart() {
       catch (e) { button.disabled = false; toast('存檔失敗：' + e.message); }
     };
   }
-  cleanup = () => { running = false; cancelAnimationFrame(raf); bgmStop(); ro.disconnect(); cv.onpointerdown = cv.onpointerup = cv.onpointercancel = null; $('#kL').onclick = $('#kR').onclick = $('#btnMute').onclick = null; document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', vis); $('#kStart').innerHTML = START_HTML; };
+  cleanup = () => { running = false; cancelAnimationFrame(raf); bgmStop(); ro.disconnect(); cv.onpointerdown = cv.onpointerup = cv.onpointercancel = null; $('#kL').onclick = $('#kR').onclick = $('#btnMute').onclick = null; document.removeEventListener('keydown', key); document.removeEventListener('keyup', keyUp); $('#kB').onpointerdown = $('#kB').onpointerup = $('#kB').onpointercancel = $('#kB').onlostpointercapture = null; window.__kart = null; document.removeEventListener('visibilitychange', vis); $('#kStart').innerHTML = START_HTML; };
 }
 
 /* ===== 存錢筒 ===== */
