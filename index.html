@@ -263,6 +263,19 @@ select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px so
 .bankrow input{margin-top:5px;width:18px;height:18px}
 .hwbox table{border-collapse:collapse;width:100%}.hwbox th,.hwbox td{border-bottom:1px solid #F0D6E2;padding:6px 8px;text-align:left}
 #hwBadge{display:inline-block;background:#E0457B;color:#fff;border-radius:999px;min-width:22px;padding:0 6px;margin-left:6px;font-size:14px}
+
+.zc{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap}
+.zs{display:inline-flex;align-items:center;margin-left:1px;font-size:.56em;line-height:1;font-weight:800;color:#7A3F5A;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.zs .zm{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:-.08em}
+.zs .zt{margin-left:0;align-self:center;transform:translateY(-.1em)}
+.zs.lt{flex-direction:column;align-items:center}
+.zs.lt .zt{margin:0 0 -.1em;transform:none}
+body.nozy .zs{display:none}
+body:not(.nozy) .qtext{line-height:2}
+body:not(.nozy) .qtext.qlong{line-height:2.1}
+body:not(.nozy) .choices button{line-height:1.6}
+.zyBtn.off{opacity:.55}
+.choices button .zs{color:#9A5B76}
 </style>
 </head>
 <body>
@@ -331,6 +344,7 @@ select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px so
       <h1>小長頸鹿數學探險隊</h1>
       <span class="chip" id="whoChip"></span>
       <span class="chip coinchip"><svg width="24" height="24"><use href="#coin"/></svg><b class="num" id="coinNum">0</b></span>
+      <button class="btn ghost sm zyBtn"></button>
       <button class="btn ghost sm" data-go="login">登出</button>
     </div>
     <div class="tabs" id="verTabs"></div>
@@ -354,7 +368,7 @@ select{font:inherit;font-size:18px;padding:10px;border-radius:14px;border:3px so
 
   <!-- 闖關 -->
   <section id="sQuiz" class="hide">
-    <div class="bar"><h1 id="quizTitle"></h1><button class="btn ghost sm" data-go="home">回地圖</button></div>
+    <div class="bar"><h1 id="quizTitle"></h1><button class="btn ghost sm zyBtn"></button><button class="btn ghost sm" data-go="home">回地圖</button></div>
     <div class="stage" id="stage"></div>
   </section>
 
@@ -919,7 +933,7 @@ function goHome() {
   $('#whoChip').innerHTML = `${S.me.pig ? `<img class="minipig" src="${pigSrc(esc(S.me.pig))}" alt=""> ` : ''}${esc(S.seat)}`;
   $('#coinNum').textContent = S.me.coins;
   { let d = ''; try { d = localStorage.getItem('cm2day:' + S.seat) || ''; } catch (e) {} $('#sleepCorner').classList.toggle('hide', d === localDay()); }
-  hwBadge();
+  hwBadge(); applyZy();
   { const nw = weakList().length; $('#btnWeak').textContent = '多次錯題區' + (nw ? `（${nw}）` : ''); }
   $('#verTabs').innerHTML = Object.entries(VERSIONS).map(([k, v]) => `<button class="tab ${k === S.ver ? 'on' : ''}" data-v="${k}">${v.name}版</button>`).join('');
   const units = VERSIONS[S.ver].units;
@@ -1708,8 +1722,86 @@ function barInput(A, q, done) {
   numberInput($('#barin'), done, q.unit);
 }
 const QTYPE = { main: 'main', wp: 'wp', weak: 'weak' };
+/* ===== 注音輔助（題目文字；字右側直排注音，自動判斷常見多音字） ===== */
+const ZY_DATA = '一ㄧ 三ㄙㄢ 上ㄕㄤˋ 下ㄒㄧㄚˋ 不ㄅㄨˋ 中ㄓㄨㄥ 串ㄔㄨㄢˋ 久ㄐㄧㄡˇ 之ㄓ 乘ㄔㄥˊ 乙ㄧˇ 也ㄧㄝˇ 乾ㄍㄢ 了ㄌㄜ˙ 事ㄕˋ 二ㄦˋ 五ㄨˇ 些ㄒㄧㄝ 人ㄖㄣˊ 什ㄕㄣˊ 今ㄐㄧㄣ 他ㄊㄚ 付ㄈㄨˋ 以ㄧˇ 份ㄈㄣˋ 休ㄒㄧㄡ 位ㄨㄟˋ 作ㄗㄨㄛˋ 來ㄌㄞˊ 便ㄅㄧㄢˋ 保ㄅㄠˇ 個ㄍㄜˋ 倍ㄅㄟˋ 倒ㄉㄠˋ 借ㄐㄧㄝˋ 假ㄐㄧㄚˇ 做ㄗㄨㄛˋ 停ㄊㄧㄥˊ 傑ㄐㄧㄝˊ 備ㄅㄟˋ 元ㄩㄢˊ 先ㄒㄧㄢ 克ㄎㄜˋ 入ㄖㄨˋ 兩ㄌㄧㄤˇ 公ㄍㄨㄥ 六ㄌㄧㄡˋ 共ㄍㄨㄥˋ 其ㄑㄧˊ 具ㄐㄩˋ 再ㄗㄞˋ 凱ㄎㄞˇ 出ㄔㄨ 刀ㄉㄠ 分ㄈㄣ 到ㄉㄠˋ 刻ㄎㄜˋ 剛ㄍㄤ 剩ㄕㄥˋ 剪ㄐㄧㄢˇ 功ㄍㄨㄥ 加ㄐㄧㄚ 動ㄉㄨㄥˋ 勞ㄌㄠˊ 包ㄅㄠ 午ㄨˇ 卡ㄎㄚˇ 原ㄩㄢˊ 去ㄑㄩˋ 參ㄘㄢ 又ㄧㄡˋ 叉ㄔㄚ 友ㄧㄡˇ 口ㄎㄡˇ 另ㄌㄧㄥˋ 只ㄓˇ 叫ㄐㄧㄠˋ 可ㄎㄜˇ 吃ㄔ 各ㄍㄜˋ 合ㄏㄜˊ 同ㄊㄨㄥˊ 吹ㄔㄨㄟ 和ㄏㄢˋ 哈ㄏㄚ 哥ㄍㄜ 哨ㄕㄠˋ 哪ㄋㄚˇ 問ㄨㄣˋ 喔ㄛ 單ㄉㄢ 嗎ㄇㄚ˙ 器ㄑㄧˋ 回ㄏㄨㄟˊ 圈ㄑㄩㄢ 園ㄩㄢˊ 圓ㄩㄢˊ 圖ㄊㄨˊ 在ㄗㄞˋ 坐ㄗㄨㄛˋ 型ㄒㄧㄥˊ 場ㄔㄤˇ 塊ㄎㄨㄞˋ 填ㄊㄧㄢˊ 壺ㄏㄨˊ 外ㄨㄞˋ 多ㄉㄨㄛ 大ㄉㄚˋ 天ㄊㄧㄢ 奏ㄗㄡˋ 女ㄋㄩˇ 奶ㄋㄞˇ 好ㄏㄠˇ 如ㄖㄨˊ 妮ㄋㄧ 妹ㄇㄟˋ 始ㄕˇ 姐ㄐㄧㄝˇ 媽ㄇㄚ 子ㄗˇ 字ㄗˋ 存ㄘㄨㄣˊ 學ㄒㄩㄝˊ 宇ㄩˇ 安ㄢ 完ㄨㄢˊ 客ㄎㄜˋ 室ㄕˋ 家ㄐㄧㄚ 容ㄖㄨㄥˊ 密ㄇㄧˋ 寬ㄎㄨㄢ 對ㄉㄨㄟˋ 小ㄒㄧㄠˇ 少ㄕㄠˇ 尺ㄔˇ 展ㄓㄢˇ 岸ㄢˋ 工ㄍㄨㄥ 差ㄔㄚ 已ㄧˇ 市ㄕˋ 師ㄕ 帶ㄉㄞˋ 幣ㄅㄧˋ 幫ㄅㄤ 平ㄆㄧㄥˊ 年ㄋㄧㄢˊ 幾ㄐㄧˇ 序ㄒㄩˋ 店ㄉㄧㄢˋ 度ㄉㄨˋ 廚ㄔㄨˊ 廳ㄊㄧㄥ 式ㄕˋ 弟ㄉㄧˋ 張ㄓㄤ 彈ㄊㄢˊ 形ㄒㄧㄥˊ 彩ㄘㄞˇ 影ㄧㄥˇ 往ㄨㄤˇ 很ㄏㄣˇ 得ㄉㄜˊ 從ㄘㄨㄥˊ 忙ㄇㄤˊ 怎ㄗㄣˇ 息ㄒㄧˊ 想ㄒㄧㄤˇ 慶ㄑㄧㄥˋ 應ㄧㄥ 成ㄔㄥˊ 我ㄨㄛˇ 或ㄏㄨㄛˋ 房ㄈㄤˊ 手ㄕㄡˇ 才ㄘㄞˊ 打ㄉㄚˇ 把ㄅㄚˇ 拉ㄌㄚ 拖ㄊㄨㄛ 拿ㄋㄚˊ 指ㄓˇ 按ㄢˋ 掉ㄉㄧㄠˋ 排ㄆㄞˊ 掛ㄍㄨㄚˋ 採ㄘㄞˇ 接ㄐㄧㄝ 撥ㄅㄛ 撲ㄆㄨ 操ㄘㄠ 擦ㄘㄚ 攤ㄊㄢ 收ㄕㄡ 放ㄈㄤˋ 故ㄍㄨˋ 教ㄐㄧㄠ 整ㄓㄥˇ 數ㄕㄨˋ 文ㄨㄣˊ 料ㄌㄧㄠˋ 新ㄒㄧㄣ 方ㄈㄤ 於ㄩˊ 旁ㄆㄤˊ 日ㄖˋ 早ㄗㄠˇ 明ㄇㄧㄥˊ 星ㄒㄧㄥ 昨ㄗㄨㄛˊ 是ㄕˋ 時ㄕˊ 晚ㄨㄢˇ 晴ㄑㄧㄥˊ 暑ㄕㄨˇ 書ㄕㄨ 最ㄗㄨㄟˋ 會ㄏㄨㄟˋ 有ㄧㄡˇ 朋ㄆㄥˊ 期ㄑㄧˊ 木ㄇㄨˋ 本ㄅㄣˇ 朵ㄉㄨㄛˇ 束ㄕㄨˋ 杯ㄅㄟ 東ㄉㄨㄥ 果ㄍㄨㄛˇ 架ㄐㄧㄚˋ 柿ㄕˋ 校ㄒㄧㄠˋ 根ㄍㄣ 格ㄍㄜˊ 案ㄢˋ 桌ㄓㄨㄛ 桶ㄊㄨㄥˇ 條ㄊㄧㄠˊ 棒ㄅㄤˋ 棵ㄎㄜ 樂ㄌㄜˋ 模ㄇㄛˊ 樣ㄧㄤˋ 樹ㄕㄨˋ 橘ㄐㄩˊ 機ㄐㄧ 橡ㄒㄧㄤˋ 次ㄘˋ 正ㄓㄥˋ 步ㄅㄨˋ 段ㄉㄨㄢˋ 殼ㄎㄜˊ 每ㄇㄟˇ 比ㄅㄧˇ 毛ㄇㄠˊ 氣ㄑㄧˋ 水ㄕㄨㄟˇ 汁ㄓ 池ㄔˊ 汽ㄑㄧˋ 沉ㄔㄣˊ 法ㄈㄚˇ 泳ㄩㄥˇ 深ㄕㄣ 減ㄐㄧㄢˇ 游ㄧㄡˊ 湊ㄘㄡˋ 準ㄓㄨㄣˇ 溫ㄨㄣ 滿ㄇㄢˇ 演ㄧㄢˇ 澆ㄐㄧㄠ 然ㄖㄢˊ 照ㄓㄠˋ 熱ㄖㄜˋ 燒ㄕㄠ 爸ㄅㄚˋ 牆ㄑㄧㄤˊ 片ㄆㄧㄢˋ 牛ㄋㄧㄡˊ 物ㄨˋ 玩ㄨㄢˊ 玫ㄇㄟˊ 珠ㄓㄨ 班ㄅㄢ 現ㄒㄧㄢˋ 球ㄑㄧㄡˊ 理ㄌㄧˇ 琪ㄑㄧˊ 瑰ㄍㄨㄟ 瓜ㄍㄨㄚ 瓶ㄆㄧㄥˊ 生ㄕㄥ 用ㄩㄥˋ 甲ㄐㄧㄚˇ 男ㄋㄢˊ 留ㄌㄧㄡˊ 當ㄉㄤ 疊ㄉㄧㄝˊ 發ㄈㄚ 百ㄅㄞˇ 的ㄉㄜ˙ 皮ㄆㄧˊ 盆ㄆㄣˊ 盒ㄏㄜˊ 盤ㄆㄢˊ 直ㄓˊ 相ㄒㄧㄤ 看ㄎㄢˋ 短ㄉㄨㄢˇ 示ㄕˋ 秋ㄑㄧㄡ 科ㄎㄜ 種ㄓㄨㄥˇ 積ㄐㄧ 窗ㄔㄨㄤ 站ㄓㄢˋ 端ㄉㄨㄢ 第ㄉㄧˋ 筆ㄅㄧˇ 等ㄉㄥˇ 筒ㄊㄨㄥˇ 答ㄉㄚˊ 算ㄙㄨㄢˋ 籃ㄌㄢˊ 米ㄇㄧˇ 粉ㄈㄣˇ 約ㄩㄝ 紅ㄏㄨㄥˊ 紙ㄓˇ 級ㄐㄧˊ 組ㄗㄨˇ 結ㄐㄧㄝˊ 給ㄍㄟˇ 絲ㄙ 綁ㄅㄤˇ 經ㄐㄧㄥ 綠ㄌㄩˋ 線ㄒㄧㄢˋ 緞ㄉㄨㄢˋ 練ㄌㄧㄢˋ 總ㄗㄨㄥˇ 繩ㄕㄥˊ 美ㄇㄟˇ 習ㄒㄧˊ 老ㄌㄠˇ 聖ㄕㄥˋ 育ㄩˋ 能ㄋㄥˊ 自ㄗˋ 舉ㄐㄩˇ 色ㄙㄜˋ 花ㄏㄨㄚ 苗ㄇㄧㄠˊ 茶ㄔㄚˊ 草ㄘㄠˇ 莓ㄇㄟˊ 菠ㄅㄛ 著ㄓㄜ˙ 藝ㄧˋ 蘋ㄆㄧㄥˊ 蘿ㄌㄨㄛˊ 蛋ㄉㄢˋ 蠟ㄌㄚˋ 表ㄅㄧㄠˇ 袋ㄉㄞˋ 裝ㄓㄨㄤ 裡ㄌㄧˇ 西ㄒㄧ 要ㄧㄠˋ 覽ㄌㄢˇ 觀ㄍㄨㄢ 訂ㄉㄧㄥˋ 該ㄍㄞ 誕ㄉㄢˋ 誠ㄔㄥˊ 說ㄕㄨㄛ 誰ㄕㄟˊ 課ㄎㄜˋ 請ㄑㄧㄥˇ 讀ㄉㄨˊ 豆ㄉㄡˋ 貝ㄅㄟˋ 負ㄈㄨˋ 責ㄗㄜˊ 買ㄇㄞˇ 貼ㄊㄧㄝ 賣ㄇㄞˋ 賽ㄙㄞˋ 走ㄗㄡˇ 起ㄑㄧˇ 趣ㄑㄩˋ 跑ㄆㄠˇ 跟ㄍㄣ 路ㄌㄨˋ 跳ㄊㄧㄠˋ 身ㄕㄣ 車ㄔㄜ 軌ㄍㄨㄟˇ 較ㄐㄧㄠˋ 輕ㄑㄧㄥ 輛ㄌㄧㄤˋ 轉ㄓㄨㄢˇ 辦ㄅㄢˋ 退ㄊㄨㄟˋ 送ㄙㄨㄥˋ 這ㄓㄜˋ 逛ㄍㄨㄤˋ 週ㄓㄡ 進ㄐㄧㄣˋ 遊ㄧㄡˊ 過ㄍㄨㄛˋ 道ㄉㄠˋ 達ㄉㄚˊ 還ㄏㄞˊ 邊ㄅㄧㄢ 那ㄋㄚˋ 都ㄉㄡ 酷ㄎㄨˋ 重ㄓㄨㄥˋ 野ㄧㄝˇ 量ㄌㄧㄤˋ 金ㄐㄧㄣ 針ㄓㄣ 鉤ㄍㄡ 銀ㄧㄣˊ 錢ㄑㄧㄢˊ 鍊ㄌㄧㄢˋ 鐘ㄓㄨㄥ 鐵ㄊㄧㄝˇ 長ㄔㄤˊ 門ㄇㄣˊ 開ㄎㄞ 間ㄐㄧㄢ 闆ㄅㄢˇ 阿ㄚ 隊ㄉㄨㄟˋ 隻ㄓ 雄ㄒㄩㄥˊ 雞ㄐㄧ 電ㄉㄧㄢˋ 需ㄒㄩ 青ㄑㄧㄥ 面ㄇㄧㄢˋ 音ㄧㄣ 響ㄒㄧㄤˇ 頁ㄧㄝˋ 頂ㄉㄧㄥˇ 順ㄕㄨㄣˋ 頭ㄊㄡˊ 顆ㄎㄜ 顏ㄧㄢˊ 飛ㄈㄟ 飲ㄧㄣˇ 飾ㄕˋ 餃ㄐㄧㄠˇ 餐ㄘㄢ 餘ㄩˊ 館ㄍㄨㄢˇ 馬ㄇㄚˇ 驗ㄧㄢˋ 體ㄊㄧˇ 高ㄍㄠ 髮ㄈㄚˋ 鬧ㄋㄠˋ 鳥ㄋㄧㄠˇ 麥ㄇㄞˋ 麵ㄇㄧㄢˋ 麼ㄇㄜ˙ 黃ㄏㄨㄤˊ 點ㄉㄧㄢˇ 齊ㄑㄧˊ 你ㄋㄧˇ 妳ㄋㄧˇ 她ㄊㄚ 它ㄊㄚ 們ㄇㄣ˙ 沒ㄇㄟˊ 為ㄨㄟˋ 因ㄧㄣ 所ㄙㄨㄛˇ 但ㄉㄢˋ 讓ㄖㄤˋ 知ㄓ 愛ㄞˋ 喜ㄒㄧˇ 歡ㄏㄨㄢ 爺ㄧㄝˊ 姊ㄐㄧㄝˇ 狗ㄍㄡˇ 貓ㄇㄠ 魚ㄩˊ 兔ㄊㄨˋ 蝴ㄏㄨˊ 蝶ㄉㄧㄝˊ 蜜ㄇㄧˋ 蜂ㄈㄥ 雨ㄩˇ 風ㄈㄥ 雲ㄩㄣˊ 山ㄕㄢ 海ㄏㄞˇ 河ㄏㄜˊ 火ㄏㄨㄛˇ 土ㄊㄨˇ 石ㄕˊ 月ㄩㄝˋ 夏ㄒㄧㄚˋ 春ㄔㄨㄣ 冬ㄉㄨㄥ 冷ㄌㄥˇ 喝ㄏㄜ 睡ㄕㄨㄟˋ 覺ㄐㄧㄠˋ 唱ㄔㄤˋ 畫ㄏㄨㄚˋ 寫ㄒㄧㄝˇ 唸ㄋㄧㄢˋ 聽ㄊㄧㄥ 見ㄐㄧㄢˋ 話ㄏㄨㄚˋ 語ㄩˇ 國ㄍㄨㄛˊ 英ㄧㄥ 錯ㄘㄨㄛˋ 難ㄋㄢˊ 易ㄧˋ 快ㄎㄨㄞˋ 慢ㄇㄢˋ 矮ㄞˇ 胖ㄆㄤˋ 瘦ㄕㄡˋ 舊ㄐㄧㄡˋ 全ㄑㄩㄢˊ 部ㄅㄨˋ 半ㄅㄢˋ 零ㄌㄧㄥˊ 四ㄙˋ 七ㄑㄧ 八ㄅㄚ 九ㄐㄧㄡˇ 十ㄕˊ 千ㄑㄧㄢ 萬ㄨㄢˋ 〇ㄌㄧㄥˊ 角ㄐㄧㄠˇ 秒ㄇㄧㄠˇ 空ㄎㄨㄥ 地ㄉㄧˋ 行ㄒㄧㄥˊ 載ㄗㄞˋ 切ㄑㄧㄝ 背ㄅㄟˋ 調ㄉㄧㄠˋ 處ㄔㄨˇ 傳ㄔㄨㄢˊ 圍ㄨㄟˊ 內ㄋㄟˋ 向ㄒㄧㄤˋ 前ㄑㄧㄢˊ 後ㄏㄡˋ 左ㄗㄨㄛˇ 右ㄧㄡˋ 北ㄅㄟˇ 南ㄋㄢˊ 近ㄐㄧㄣˋ 遠ㄩㄢˇ 置ㄓˋ 心ㄒㄧㄣ 晨ㄔㄣˊ 夜ㄧㄝˋ 候ㄏㄡˋ 常ㄔㄤˊ 枝ㄓ 糖ㄊㄤˊ 藍ㄌㄢˊ 鉛ㄑㄧㄢ 餅ㄅㄧㄥˇ';
+const ZY = {}; ZY_DATA.split(' ').forEach(e => { ZY[e[0]] = e.slice(1); });
+const zyTone = z => /ˊ$/.test(z) ? 2 : /ˇ$/.test(z) ? 3 : /ˋ$/.test(z) ? 4 : /˙$/.test(z) ? 0 : 1;
+const ZPLANT = '花樹菜草豆瓜玫蘿果苗';
+const ZNUM = '幾一二兩三四五六七八九十這那各每哪多某';
+const zin = (set, ch) => !!ch && set.includes(ch);
+function zyPoly(s, i) {   // 回傳該字在上下文中的注音，沒有特別規則時回傳 null
+  const c = s[i], p = s[i - 1] || '', n = s[i + 1] || '', nn = s[i + 2] || '';
+  const pp = s[i - 2] || '', nx = (s.slice(i + 1).match(/[^\s]/) || [''])[0];
+  switch (c) {
+    case '了': return n === '解' ? 'ㄌㄧㄠˇ' : null;
+    case '長':
+      if (zin('大高到出成了得', n)) return 'ㄓㄤˇ';
+      if (zin('校班隊組增家院市', p) || (p === '成' && !zin('度', n))) return 'ㄓㄤˇ';
+      return null;
+    case '重': return zin('新複疊', n) ? 'ㄔㄨㄥˊ' : null;
+    case '樂': return (zin('器團隊曲', n) || p === '音') ? 'ㄩㄝˋ' : null;
+    case '數':
+      if (zin('字學量目值', n)) return 'ㄕㄨˋ';
+      if (zin('一到出數看完下錢得過了', n) || zin('一先再來去幫要會', p) || (p === '了' && pp === '數')) return 'ㄕㄨˇ';
+      return null;
+    case '得': return (zin('到分獎票', n) || zin('獲取贏總心', p)) ? 'ㄉㄜˊ' : 'ㄉㄜ˙';
+    case '還': return zin('給書錢回', n) ? 'ㄏㄨㄢˊ' : null;
+    case '種': {
+      const numNext = /\d/.test(nx) || zin('一二兩三四五六七八九十', nx);
+      if (p === '各' && numNext) return 'ㄓㄨㄥˋ';                      // 各種一棵樹：動詞「種」
+      if (zin(ZNUM, p) || /\d/.test(p) || (p === ' ' && /\d/.test(pp)) || zin('類子', n)) return null;
+      return (zin(ZPLANT, n) || zin('了著下在', n)) ? 'ㄓㄨㄥˋ' : null;
+    }
+    case '量':
+      if (zin('容重數分體力氣大小含產', p)) return 'ㄌㄧㄤˋ';
+      if (zin('一長寬高深看出完了下身它他她這那桌書鉛', n) || zin('來去先再幫要會試用拿一平秤', p) || (zin('子尺手', p) && (!n || !/[一-鿿]/.test(n)))) return 'ㄌㄧㄤˊ';
+      return null;
+    case '差': return (n === '不' && nn === '多') ? 'ㄔㄚˋ' : null;
+    case '假': return zin('放請暑寒休', p) ? 'ㄐㄧㄚˋ' : null;
+    case '倒': return zin('下地', n) ? 'ㄉㄠˇ' : null;
+    case '著': return p === '睡' ? 'ㄓㄠˊ' : null;
+    case '行': return p === '銀' ? 'ㄏㄤˊ' : null;
+    case '便': return n === '宜' ? 'ㄆㄧㄢˊ' : null;
+    case '調': return p === '音' ? 'ㄉㄧㄠˋ' : null;
+    default: return null;
+  }
+}
+function zyHTML(z, ch) {
+  let tone = '', m = z;
+  if (/[ˊˇˋ˙]$/.test(z)) { tone = z.slice(-1); m = z.slice(0, -1); }
+  const light = tone === '˙';
+  return `<span class="zc">${ch}<span class="zs${light ? ' lt' : ''}">${light ? '<span class="zt">˙</span>' : ''}<span class="zm">${m}</span>${!light && tone ? `<span class="zt">${tone}</span>` : ''}</span></span>`;
+}
+function zyText(s) {
+  const re = /[一-鿿〇]/, base = [];
+  for (let i = 0; i < s.length; i++) base[i] = re.test(s[i]) ? (zyPoly(s, i) || ZY[s[i]] || '') : '';
+  // 「一」「不」變調：後面是四聲 → 二聲；後面是一、二、三聲 → 四聲（一）；不 只在四聲前變二聲
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]; if (c !== '一' && c !== '不') continue;
+    const nz = base[i + 1]; if (!nz) continue;
+    const nt = zyTone(nz), prev = s[i - 1] || '';
+    if (c === '不') { if (nt === 4) base[i] = 'ㄅㄨˊ'; continue; }
+    if ('第十百千萬零〇二三四五六七八九'.includes(prev) || /\d/.test(prev)) continue;
+    if (nt === 4) base[i] = 'ㄧˊ'; else if (nt === 1 || nt === 2 || nt === 3 || nt === 0) base[i] = nt === 0 ? 'ㄧˊ' : 'ㄧˋ';
+  }
+  let out = '';
+  for (let i = 0; i < s.length; i++) out += base[i] ? zyHTML(base[i], s[i]) : s[i];
+  return out;
+}
+function zy(html) {   // 只處理標籤以外的文字，svg 內容不動
+  if (html == null) return '';
+  let depth = 0;
+  return String(html).split(/(<[^>]*>)/).map(seg => {
+    if (seg[0] === '<') { if (/^<svg\b/i.test(seg)) depth++; else if (/^<\/svg/i.test(seg)) depth = Math.max(0, depth - 1); return seg; }
+    return depth ? seg : zyText(seg);
+  }).join('');
+}
+function zyOn() { try { return localStorage.getItem('cm2zy:' + (S.seat || '')) !== '0'; } catch (e) { return true; } }
+function applyZy() { const on = zyOn(); document.body.classList.toggle('nozy', !on); document.querySelectorAll('.zyBtn').forEach(b => { b.textContent = on ? 'ㄅ 注音：開' : 'ㄅ 注音：關'; b.classList.toggle('off', !on); }); }
+document.addEventListener('click', e => { const b = e.target.closest('.zyBtn'); if (!b) return; try { localStorage.setItem('cm2zy:' + (S.seat || ''), zyOn() ? '0' : '1'); } catch (er) {} applyZy(); });
+
 function startQuiz(opts = {}) {
-  show('sQuiz');
+  show('sQuiz'); applyZy();
   const u = VERSIONS[S.ver].units[S.unit] || [];
   const mode = opts.mode || S.qmode || 'main', cfg = QCFG[mode] || { pass: 0, s3: 99, s2: 99 };
   const qs = opts.qs || levelQs(u[1], mode);
@@ -1788,11 +1880,11 @@ function startQuiz(opts = {}) {
     submitted = false;
     S.curQ = q;
     const wpTag = q.kind === 'wp' ? `<span class="chip wptag">${q.long ? '📖 應用題（長）' : '📝 應用題'}</span>` : '';
-    stage.innerHTML = head() + `<div class="qtext ${q.kind === 'wp' && q.long ? 'qlong' : ''}">${wpTag}${q.pre ? q.pre + '<br>' : ''}${q.q}</div>${q.art ? `<div class="qart">${q.art}</div>` : ''}<div id="ans"></div>`;
+    stage.innerHTML = head() + `<div class="qtext ${q.kind === 'wp' && q.long ? 'qlong' : ''}">${wpTag}${q.pre ? zy(q.pre) + '<br>' : ''}${zy(q.q)}</div>${q.art ? `<div class="qart">${q.art}</div>` : ''}<div id="ans"></div>`;
     const A = $('#ans');
     if (q.kind === 'choice') {
-      A.innerHTML = `<div class="choices">${q.c.map(c => `<button>${esc(c)}</button>`).join('')}</div>`;
-      A.querySelectorAll('button').forEach(b => b.onclick = () => { if (A.inert) return; const ok = b.textContent === String(q.a); b.classList.add(ok ? 'right' : 'wrong'); A.inert = true; choiceTimer = setTimeout(() => judge(ok), 250); });
+      A.innerHTML = `<div class="choices">${q.c.map(c => `<button data-v="${esc(c)}">${zy(esc(c))}</button>`).join('')}</div>`;
+      A.querySelectorAll('button').forEach(b => b.onclick = () => { if (A.inert) return; const ok = b.dataset.v === String(q.a); b.classList.add(ok ? 'right' : 'wrong'); A.inert = true; choiceTimer = setTimeout(() => judge(ok), 250); });
     } else if (q.kind === 'input') numberInput(A, v => judge(v === q.a), q.cu || '');
     else if (q.kind === 'order') orderInput(A, q, arr => judge(arr.every((v, k) => String(v) === String(q.a[k]))));
     else if (q.kind === 'coins') coinInput(A, q.a, ok => judge(ok));
