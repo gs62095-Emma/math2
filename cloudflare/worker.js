@@ -7,7 +7,9 @@ const err = (m, s = 400) => json({ error: m }, s);
 const cleanCode = c => String(c || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12);
 const cleanSeat = s => { const t = String(s ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim(); const n = Array.from(t).length; return n >= 1 && n <= 10 && !/[\u0000-\u001f<>&"']/.test(t) ? t : ''; };  // 學生以名字登入（1～10 字）
 const ACC_RULES = { hat: a => a.bs >= 3, glasses: a => a.bs >= 7, bow: a => a.cl >= 3 };   // 配件解鎖：連續登入天數／清掉的錯題數
-const normAcc = a => { a = a && typeof a === 'object' ? a : {}; return { last: /^\d{4}-\d{2}-\d{2}$/.test(a.last) ? a.last : '', st: a.st | 0, bs: a.bs | 0, cl: a.cl | 0, wear: Array.isArray(a.wear) ? a.wear.filter(k => Object.hasOwn(ACC_RULES, k)) : [] }; };
+const normAcc = a => { a = a && typeof a === 'object' ? a : {}; return { last: /^\d{4}-\d{2}-\d{2}$/.test(a.last) ? a.last : '', st: a.st | 0, bs: a.bs | 0, cl: a.cl | 0, wear: Array.isArray(a.wear) ? a.wear.filter(k => Object.hasOwn(ACC_RULES, k)) : [], dl: dlNorm(a.dl) }; };
+const dlNorm = o => { const r = {}; if (o && typeof o === 'object') for (let k = 1; k <= 30; k++) { const n = o[k] | 0; if (n > 0) r[k] = Math.min(99, n); } return r; };
+const dlKinds = a => Object.keys(dlNorm(a)).length;
 function accEvent(acc, e, cleared) {
   const maxDay = new Date(Date.now() + 36e5 * 36).toISOString().slice(0, 10);
   if (typeof e.dy === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.dy) && e.dy > acc.last && e.dy <= maxDay) {
@@ -15,6 +17,7 @@ function accEvent(acc, e, cleared) {
     acc.st = gap === 1 ? acc.st + 1 : 1; acc.bs = Math.max(acc.bs, acc.st); acc.last = e.dy;
   }
   acc.cl += cleared;
+  if (Number.isInteger(e.dl) && e.dl >= 1 && e.dl <= 30) { acc.dl = acc.dl || {}; acc.dl[e.dl] = Math.min(99, (acc.dl[e.dl] || 0) + 1); }
   if (Array.isArray(e.wr)) acc.wear = [...new Set(e.wr)].filter(k => Object.hasOwn(ACC_RULES, k) && ACC_RULES[k](acc));
 }
 const PIGS = ['yellow', 'pink', 'blue', 'purple', 'green'];
@@ -235,14 +238,15 @@ export default {
           return json({ hw: hwRow(h), results: rs.results.map(r => ({ seat: r.seat, r: JSON.parse(r.res), score: r.score, total: r.total, at: r.at })), students: st.results.map(s => s.seat) });
         }
         case 'rank': {
-          const r = await db.prepare('SELECT seat, best, earned FROM m2_students WHERE code=?').bind(code).all();
-          return json({ list: r.results });
+          const r = await db.prepare('SELECT s.seat, s.best, s.earned, x.acc FROM m2_students s LEFT JOIN m2_extra x ON x.code=s.code AND x.seat=s.seat WHERE s.code=?').bind(code).all();
+          const dk = a => { try { return dlKinds(JSON.parse(a || '{}').dl); } catch (e) { return 0; } };
+          return json({ list: r.results.map(x => ({ seat: x.seat, best: x.best, earned: x.earned, dolls: dk(x.acc) })) });
         }
         case 'teacher': {
           const c = await teacherOk(db, code, b.pin); if (!c) return err('班級代碼或老師密碼不對', 403);
-          const st = await db.prepare('SELECT seat, coins, earned, best, stars FROM m2_students WHERE code=? ORDER BY seat').bind(code).all();
+          const st = await db.prepare('SELECT s.seat, s.coins, s.earned, s.best, s.stars, x.acc FROM m2_students s LEFT JOIN m2_extra x ON x.code=s.code AND x.seat=s.seat WHERE s.code=? ORDER BY s.seat').bind(code).all();
           const rd = await db.prepare("SELECT id, seat, at FROM m2_redeems WHERE code=? AND status='pending' ORDER BY id").bind(code).all();
-          return json({ name: c.name, students: st.results.map(s => ({ seat: s.seat, coins: s.coins, earned: s.earned, best: s.best, stars: Object.values(JSON.parse(s.stars || '{}')).reduce((a, x) => a + x, 0) })), redeems: rd.results });
+          return json({ name: c.name, students: st.results.map(s => ({ seat: s.seat, coins: s.coins, earned: s.earned, best: s.best, dolls: (() => { try { return dlKinds(JSON.parse(s.acc || '{}').dl); } catch (e) { return 0; } })(), stars: Object.values(JSON.parse(s.stars || '{}')).reduce((a, x) => a + x, 0) })), redeems: rd.results });
         }
         case 'decide': {
           const c = await teacherOk(db, code, b.pin); if (!c) return err('班級代碼或老師密碼不對', 403);

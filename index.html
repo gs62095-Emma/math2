@@ -83,6 +83,68 @@ h2{font-size:30px;margin:4px 0 10px;line-height:1.15}
 .slot.sm{width:62px;height:58px;font-size:26px}
 .tile.sm{min-width:56px;padding:8px 14px;font-size:26px}
 .lvlmodal{position:fixed;inset:0;background:rgba(74,44,63,.5);display:grid;place-items:center;z-index:60}
+.dlshelf{display:grid;grid-template-columns:repeat(5,1fr);gap:0 10px;max-width:760px;margin:10px auto}
+@media(max-width:560px){.dlshelf{grid-template-columns:repeat(3,1fr)}}
+.dlcell{position:relative;padding:8px 4px 16px;text-align:center;border-bottom:12px solid #D9A066;background:linear-gradient(#FFF6E8,#FFEBD0);cursor:pointer;margin-bottom:10px;border-radius:12px 12px 0 0;box-shadow:0 8px 0 -2px #B97D45}
+.dlcell .no{position:absolute;left:6px;top:4px;font-size:12px;font-weight:800;color:#B07A4C}
+.dlcell .nm{font-size:14px;font-weight:800;min-height:20px}
+.dlcell .cnt{position:absolute;right:4px;top:3px;background:var(--pink);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:800}
+.dlcell .rar{font-size:11px;color:#B07A4C}
+.dl{position:relative;width:84px;height:92px;margin:6px auto 2px;display:grid;place-items:end center}
+.dl.big{width:170px;height:186px}
+.dl .dlimg{position:relative;z-index:2;width:100%;height:100%;display:grid;place-items:center;filter:drop-shadow(0 6px 4px rgba(90,50,30,.35))}
+.dl .dlimg img{max-width:100%;max-height:100%;object-fit:contain}
+.dl .dlimg .fb{font-size:54px;line-height:1}
+.dl.big .dlimg .fb{font-size:110px}
+.dl.sil .dlimg{filter:brightness(0) opacity(.28)}
+.dl .crown{position:absolute;z-index:3;top:-8px;left:50%;transform:translateX(-50%) rotate(-8deg);font-size:26px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.dl.big .crown{font-size:52px;top:-18px}
+.dl .halo{position:absolute;z-index:1;top:-4px;left:50%;width:62%;height:16%;transform:translateX(-50%);border:4px solid #FFC83D;border-radius:50%;box-shadow:0 0 10px 3px #FFE27A,inset 0 0 6px #FFE27A}
+.dl.v3 .halo,.dl.v2 .halo{top:2px}
+.dl .rb{position:absolute;z-index:0;inset:-8px;border-radius:50%;background:conic-gradient(#FF6FA5,#FFD447,#43CFA8,#6EC3FF,#A685F2,#FF6FA5);filter:blur(7px);opacity:.75;animation:rbspin 4s linear infinite}
+@keyframes rbspin{to{transform:rotate(360deg)}}
+.dl .sp{position:absolute;z-index:4;font-size:14px;animation:spk 1.6s ease-in-out infinite}
+@keyframes spk{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.2)}}
+.dlmodal{position:fixed;inset:0;background:rgba(74,44,63,.62);display:grid;place-items:center;z-index:70;padding:10px}
+.dlbox{background:#fff;border-radius:28px;padding:18px 18px 20px;width:min(480px,96vw);text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.18);max-height:96vh;overflow:auto}
+.dlbox h2{margin:0 0 6px}
+.clawbox{position:relative;height:260px;margin:8px auto;border:6px solid #FF9CC0;border-radius:18px 18px 8px 8px;background:linear-gradient(#E8F7FF,#FFF);overflow:hidden}
+.clawbox .floor{position:absolute;left:0;right:0;bottom:0;height:62px;background:repeating-linear-gradient(90deg,#FFE3EE 0 22px,#FFD0E1 22px 44px);display:flex;gap:6px;align-items:flex-end;justify-content:center;font-size:34px;padding-bottom:4px}
+.clawbox .chute{position:absolute;left:0;bottom:0;width:70px;height:62px;background:#7C5BC9;border-radius:0 18px 0 0;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;z-index:3}
+.clawarm{position:absolute;top:0;left:20%;width:60px;margin-left:-30px;z-index:5;animation:sweep 2.4s linear infinite alternate}
+.clawarm.stop{animation-play-state:paused}
+@keyframes sweep{from{left:24%}to{left:90%}}
+.clawarm .rope{width:6px;height:26px;background:#999;margin:0 auto;transition:height .9s ease-in-out}
+.clawarm .hand{position:relative;width:60px;height:40px;text-align:center;font-size:38px;line-height:40px;margin-top:-4px;transition:transform .3s}
+.clawarm .hand .gr{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:44px}
+.clawarm.grab .hand{transform:scaleX(.82)}
+.clawarm .hold{position:absolute;left:50%;top:34px;transform:translateX(-50%);width:54px;height:54px;display:none;place-items:center;font-size:42px}
+.clawarm .hold img{width:54px;height:54px;object-fit:contain}
+.clawarm.has .hold{display:grid}
+.clawarm.fall .hold{animation:dfall .8s ease-in forwards}
+@keyframes dfall{to{transform:translate(-50%,170px);opacity:.2}}
+.dmmsg{min-height:30px;font-size:19px;font-weight:800;margin:4px 0 8px}
+.gacha{position:relative;width:240px;height:300px;margin:6px auto}
+.gacha .dome{position:absolute;left:20px;top:0;width:200px;height:170px;border-radius:100px 100px 20px 20px;background:radial-gradient(circle at 35% 30%,#fff,#DFF3FF 60%,#BFE3FA);border:6px solid #fff;box-shadow:0 0 0 4px #6EC3FF;overflow:hidden}
+.gacha .ball{position:absolute;width:40px;height:40px;border-radius:50%;box-shadow:inset -5px -6px 0 rgba(0,0,0,.12)}
+.gacha.shake .dome{animation:gshake .12s linear infinite}
+@keyframes gshake{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(-3px)}}
+.gacha .body{position:absolute;left:10px;top:165px;width:220px;height:120px;border-radius:20px;background:#FF6FA5;box-shadow:0 8px 0 #E04C86}
+.gacha .crank{position:absolute;left:50%;top:190px;width:62px;height:62px;margin-left:-31px;border-radius:50%;background:#FFD447;border:5px solid #fff;box-shadow:0 0 0 3px #E0AE12;display:grid;place-items:center;font-size:28px;transition:transform .9s;z-index:2;cursor:pointer}
+.gacha .crank.spin{transform:rotate(720deg)}
+.gacha .slot{position:absolute;left:50%;top:258px;width:90px;height:34px;margin-left:-45px;border-radius:10px;background:#7C3E5C;z-index:1}
+.gacha .cap{position:absolute;left:50%;top:150px;width:54px;height:54px;margin-left:-27px;z-index:3;display:none}
+.gacha .cap i{position:absolute;left:0;width:54px;height:27px}
+.gacha .cap i.t{top:0;background:var(--sky);border-radius:27px 27px 0 0}
+.gacha .cap i.b{top:27px;background:#fff;border-radius:0 0 27px 27px;border:2px solid #cfe}
+.gacha .cap.drop{display:block;animation:cdrop .9s ease-in forwards}
+@keyframes cdrop{0%{top:150px}70%{top:250px}85%{top:238px}100%{top:252px}}
+.gacha .cap.open i.t{transform:translate(-14px,-30px) rotate(-30deg);transition:.5s}
+.gacha .cap.open i.b{transform:translate(14px,10px) rotate(25deg);transition:.5s;opacity:.0}
+.dlres .nm{font-size:24px;font-weight:900}
+.rtag{display:inline-block;border-radius:12px;padding:2px 12px;font-weight:800;font-size:15px;margin:2px}
+.rtag.r0{background:#E6F4EA;color:#2E7D4F}.rtag.r1{background:#E3EEFF;color:#2A5FB5}.rtag.r2{background:#FFF0C4;color:#A06A00}
+
 .btn.big{display:block;width:100%;margin:10px 0;padding:14px;font-size:24px}.btn.big small{font-size:16px;font-weight:700}
 .wrow{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:2px solid #F7E6EE;padding:10px 0;text-align:left}
 .wcnt{background:#FFE0E0;color:#C2335B;border-radius:999px;padding:4px 12px;font-weight:800;white-space:nowrap}
@@ -357,6 +419,7 @@ body:not(.nozy) .choices button{line-height:1.6}
       <button class="btn mint" id="btnRank">班級排行榜</button>
       <button class="btn" id="btnWeak">多次錯題區</button>
       <button class="btn sky" id="btnHW">📮 老師作業<span id="hwBadge" class="hide"></span></button>
+      <button class="btn lemon" id="btnDolls">🧸 我的娃娃櫃</button>
     </div>
     <div id="sleepCorner" class="hide" title="做一關就能叫醒我"><span>z z Z</span><img src="img/m_sleep.webp" alt="睡覺的長頸鹿" draggable="false"></div>
   </section>
@@ -438,7 +501,13 @@ body:not(.nozy) .choices button{line-height:1.6}
     <div class="row" style="align-items:flex-start">
       <div class="card" style="flex:1 1 300px"><h2>🪙 金幣排行榜（累積）</h2><p class="muted" id="rMine" style="margin:0 0 6px;font-weight:800"></p><table id="rCoin"></table></div>
       <div class="card" style="flex:1 1 300px"><h2>⚡ 速算高手</h2><table id="rSpeed"></table></div>
+      <div class="card" style="flex:1 1 300px"><h2>🧸 娃娃收集王</h2><table id="rDoll"></table></div>
     </div>
+  </section>
+  <section id="sDolls" class="hide">
+    <div class="bar"><h1>🧸 我的娃娃櫃</h1><button class="btn ghost sm" data-go="home">回地圖</button></div>
+    <div class="card center" id="dlTop"></div>
+    <div class="dlshelf" id="dlShelf"></div>
   </section>
 </div>
 <div id="sleepOv" class="hide"><img src="img/m_sleep.webp" alt="" draggable="false"><div>zzz… 長頸鹿睡著了<br>點一下叫醒牠！</div></div>
@@ -496,7 +565,9 @@ const ACC = [
   { k: 'bow', n: '蝴蝶結', need: '多次錯題區清掉 3 題', ok: a => a.cl >= 3, css: 'left:68%;top:7%;width:28%;transform:rotate(14deg)' },
   { k: 'glasses', n: '眼鏡', need: '連續登入 7 天', ok: a => a.bs >= 7, css: 'left:6%;top:19%;width:82%' }
 ];
-const accNorm = a => { a = a && typeof a === 'object' ? a : {}; return { last: /^\d{4}-\d{2}-\d{2}$/.test(a.last) ? a.last : '', st: a.st | 0, bs: a.bs | 0, cl: a.cl | 0, wear: Array.isArray(a.wear) ? a.wear.filter(k => ACC.some(x => x.k === k)) : [] }; };
+const accNorm = a => { a = a && typeof a === 'object' ? a : {}; return { last: /^\d{4}-\d{2}-\d{2}$/.test(a.last) ? a.last : '', st: a.st | 0, bs: a.bs | 0, cl: a.cl | 0, wear: Array.isArray(a.wear) ? a.wear.filter(k => ACC.some(x => x.k === k)) : [], dl: dlNorm(a.dl) }; };
+const dlNorm = o => { const r = {}; if (o && typeof o === 'object') for (let k = 1; k <= 30; k++) { const n = o[k] | 0; if (n > 0) r[k] = Math.min(99, n); } return r; };
+const dlKinds = a => Object.keys((a && a.dl) || {}).length;
 const accUnlocked = a => ACC.filter(x => x.ok(a)).map(x => x.k);
 function accEvent(acc, e, cleared) {
   const maxDay = localDay(Date.now() + 36e5 * 36);
@@ -505,6 +576,7 @@ function accEvent(acc, e, cleared) {
     acc.st = gap === 1 ? acc.st + 1 : 1; acc.bs = Math.max(acc.bs, acc.st); acc.last = e.dy;
   }
   acc.cl += cleared;
+  if (Number.isInteger(e.dl) && e.dl >= 1 && e.dl <= 30) { acc.dl = acc.dl || {}; acc.dl[e.dl] = Math.min(99, (acc.dl[e.dl] || 0) + 1); }
   if (Array.isArray(e.wr)) acc.wear = [...new Set(e.wr)].filter(k => { const x = ACC.find(y => y.k === k); return x && x.ok(acc); });
 }
 const apiBase = () => { try { const v = localStorage.getItem('cm2api'); if (v) return v.trim().replace(/\/+$/, ''); } catch (e) {} return String(CFG.api || '').replace(/\/+$/, ''); };
@@ -643,7 +715,7 @@ const Store = {
     return await this.refresh(code, seat);
   },
   async progress(code, seat, p) {   // p: {unit, stars, addCoins, speed, pig}
-    const e = { i: uid() }; if (p.unit) { e.u = p.unit; e.st = p.stars || 0; } if (p.addCoins) e.a = p.addCoins; if (p.speed) e.sp = p.speed; if (p.pig) e.pg = p.pig; if (p.weak) e.w = p.weak; if (p.day) e.dy = p.day; if (p.wear) e.wr = p.wear; if (p.id) e.i = p.id; if (p.hw != null) { e.hw = p.hw; e.hr = p.hr; }
+    const e = { i: uid() }; if (p.unit) { e.u = p.unit; e.st = p.stars || 0; } if (p.addCoins) e.a = p.addCoins; if (p.speed) e.sp = p.speed; if (p.pig) e.pg = p.pig; if (p.weak) e.w = p.weak; if (p.day) e.dy = p.day; if (p.wear) e.wr = p.wear; if (p.doll) e.dl = p.doll; if (p.id) e.i = p.id; if (p.hw != null) { e.hw = p.hw; e.hr = p.hr; }
     if (p.unit || p.speed || p.weak) { try { localStorage.setItem('cm2day:' + seat, localDay()); } catch (er) {} }
     return this._event(code, seat, e);
   },
@@ -661,12 +733,12 @@ const Store = {
   },
   async rank(code) {
     if (this.cloud) { try { return (await this.api('rank', { code })).list; } catch (e) { if (!e.net) throw e; this._lost(e); } }
-    const c = this._cls(this._db(), code); return Object.entries(c.students).map(([seat, s]) => ({ seat, best: s.best || 0, earned: s.earned || 0 }));
+    const c = this._cls(this._db(), code); return Object.entries(c.students).map(([seat, s]) => ({ seat, best: s.best || 0, earned: s.earned || 0, dolls: dlKinds(s.acc) }));
   },
   async teacher(code, pin) {
     if (this.cloud) { try { return await this.api('teacher', { code, pin }); } catch (e) { if (!e.net) throw e; this._lost(e); } }
     const d = this._db(); const c = this._cls(d, code); if (c.pin !== pin) throw new Error('密碼不對'); this._save(d);
-    return { name: c.name, students: Object.entries(c.students).map(([seat, s]) => ({ seat, coins: s.coins || 0, earned: s.earned || 0, best: s.best || 0, stars: Object.values(s.stars || {}).reduce((a, b) => a + b, 0) })), redeems: c.redeems.filter(r => r.status === 'pending') };
+    return { name: c.name, students: Object.entries(c.students).map(([seat, s]) => ({ seat, coins: s.coins || 0, earned: s.earned || 0, best: s.best || 0, dolls: dlKinds(s.acc), stars: Object.values(s.stars || {}).reduce((a, b) => a + b, 0) })), redeems: c.redeems.filter(r => r.status === 'pending') };
   },
   async decide(code, pin, id, approve) {
     if (this.cloud) { try { return await this.api('decide', { code, pin, id, approve }); } catch (e) { if (!e.net) throw e; this._lost(e); } }
@@ -878,7 +950,7 @@ function makeQuiz(key, n = 8) { const gens = gensFor(key); let bag = []; const o
 
 /* ===== 畫面切換 ===== */
 const S = { code: CLASS, seat: '', me: null, ver: 'nanyi', unit: null, pin: '' };
-const screens = ['sPick', 'sLogin', 'sTeacher', 'sHome', 'sKey', 'sQuiz', 'sWeak', 'sReward', 'sKart', 'sPiggy', 'sSpeed', 'sRank', 'sHW', 'sHWS'];
+const screens = ['sPick', 'sLogin', 'sTeacher', 'sHome', 'sKey', 'sQuiz', 'sWeak', 'sReward', 'sKart', 'sPiggy', 'sSpeed', 'sRank', 'sDolls', 'sHW', 'sHWS'];
 let cleanup = null, screenVisit = 0;
 function show(id) { screenVisit++; if (cleanup) { const leave = cleanup; cleanup = null; leave(); } screens.forEach(s => $('#' + s).classList.toggle('hide', s !== id)); window.scrollTo(0, 0); }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const to = g.dataset.go; if (to === 'login') { S.me = null; show('sLogin'); } else if (to === 'home') goHome(); else if (to === 'hwback') window.__hwBack && window.__hwBack(); });
@@ -935,7 +1007,7 @@ function goHome() {
   $('#whoChip').innerHTML = `${S.me.pig ? `<img class="minipig" src="${pigSrc(esc(S.me.pig))}" alt=""> ` : ''}${esc(S.seat)}`;
   $('#coinNum').textContent = S.me.coins;
   { let d = ''; try { d = localStorage.getItem('cm2day:' + S.seat) || ''; } catch (e) {} $('#sleepCorner').classList.toggle('hide', d === localDay()); }
-  hwBadge(); applyZy();
+  hwBadge(); applyZy(); dollBadge();
   { const nw = weakList().length; $('#btnWeak').textContent = '多次錯題區' + (nw ? `（${nw}）` : ''); }
   $('#verTabs').innerHTML = Object.entries(VERSIONS).map(([k, v]) => `<button class="tab ${k === S.ver ? 'on' : ''}" data-v="${k}">${v.name}版</button>`).join('');
   const units = VERSIONS[S.ver].units;
@@ -1862,7 +1934,8 @@ function startQuiz(opts = {}) {
       sfx.ok();
       tries[i] = attempt;
       if (attempt === 1) { res[i] = true; if (S.me.weak && S.me.weak[q.gid] > 0) addW(q.gid, -1); }
-      overlay('😆', pick(['答對了！', '好厲害！', '太棒了！']), attempt > 1 ? '<p class="tip">這次答對了，再接再厲！（這題會留在「多次錯題區」，下次一次答對就會減少）</p>' : '', i + 1 >= qs.length ? '看成績' : '下一題', () => { i++; next(); });
+      const gift = attempt === 1 && !HW && dollBump();
+      overlay('😆', pick(['答對了！', '好厲害！', '太棒了！']), (attempt > 1 ? '<p class="tip">這次答對了，再接再厲！（這題會留在「多次錯題區」，下次一次答對就會減少）</p>' : '') + (gift ? '<p class="tip" style="font-weight:800;color:#E04C86">🎁 累積答對 6 題！可以玩一次娃娃機喔！</p>' : ''), gift ? '🎁 玩娃娃機' : i + 1 >= qs.length ? '看成績' : '下一題', () => { i++; if (gift) dollPlay(() => next()); else next(); });
       return;
     }
     sfx.bad();
@@ -1916,6 +1989,106 @@ function startQuiz(opts = {}) {
   }
   next();
 }
+
+/* ===== 娃娃收集：夾娃娃機／扭蛋機 ===== */
+const DOLLS = [null,
+  ['草莓兔', 0, '🐰'], ['棉花糖熊', 0, '🐻'], ['布丁貓', 0, '🐱'], ['冰淇淋企鵝', 0, '🐧'], ['甜甜圈小豬', 0, '🐷'], ['檸檬小鴨', 0, '🐥'], ['藍莓小象', 0, '🐘'],
+  ['巧克力小狗', 0, '🐶'], ['彩虹小羊', 0, '🐑'], ['汽水青蛙', 0, '🐸'], ['餅乾刺蝟', 0, '🦔'], ['馬卡龍小熊貓', 0, '🐼'], ['蜜桃小鹿', 0, '🦌'], ['小長頸鹿', 0, '🦒'],
+  ['偷金幣浣熊', 1, '🦝'], ['鵜鶘郵差', 1, '🐦'], ['礦工地鼠', 1, '🐹'], ['紅綠燈精靈', 1, '🚦'], ['卡丁車小狐狸', 1, '🦊'], ['氣球小象', 1, '🎈'], ['星星貓頭鷹', 1, '🦉'],
+  ['雲朵綿羊', 1, '☁️'], ['糖霜獨角獸', 1, '🦄'], ['珍珠奶茶水獺', 1, '🦦'],
+  ['彩虹龍', 2, '🐲'], ['皇冠長頸鹿國王', 2, '🦒'], ['月亮兔公主', 2, '🌙'], ['糖果鳳凰', 2, '🦜'], ['銀河貓', 2, '🐈‍⬛'], ['黃金長頸鹿', 2, '🦒']];
+const RAR = ['普通', '稀有', '超稀有'], RSTAR = ['⭐', '⭐⭐', '⭐⭐⭐'];
+const dlKey = k => k + ':' + S.seat;
+const dlGet = k => { try { return parseInt(localStorage.getItem(dlKey(k)) || '0', 10) || 0; } catch (e) { return 0; } };
+const dlSet = (k, v) => { try { localStorage.setItem(dlKey(k), String(v)); } catch (e) {} };
+function dollBump() { const c = dlGet('cm2dc') + 1; if (c >= 6) { dlSet('cm2dc', 0); dlSet('cm2dp', dlGet('cm2dp') + 1); dollBadge(); return true; } dlSet('cm2dc', c); return false; }
+function dollBadge() { const n = dlGet('cm2dp'); const b = $('#btnDolls'); if (b) b.textContent = '🧸 我的娃娃櫃' + (n ? `（🎁×${n}）` : ''); }
+function dlFb(img) { const d = DOLLS[+img.dataset.id]; const sp = document.createElement('span'); sp.className = 'fb'; sp.textContent = d ? d[2] : '🧸'; img.replaceWith(sp); }
+window.dlFb = dlFb;
+function dollPic(id) { return `<img src="${IU('d' + String(id).padStart(2, '0'))}" data-id="${id}" alt="" draggable="false" onerror="dlFb(this)">`; }
+/* n = 已抽到次數：1 一般、2 皇冠、3 金色光環、5 彩虹閃光 */
+function dollHTML(id, n, o = {}) {
+  const t = n >= 5 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : 0;
+  return `<div class="dl ${o.big ? 'big' : ''} ${o.sil ? 'sil' : ''} v${t + 1}">${t >= 3 ? '<i class="rb"></i><b class="sp" style="left:2px;top:10px">✨</b><b class="sp" style="right:2px;top:40px;animation-delay:.6s">✨</b>' : ''}${t >= 2 ? '<i class="halo"></i>' : ''}<div class="dlimg">${dollPic(id)}</div>${t >= 1 ? '<b class="crown">👑</b>' : ''}</div>`;
+}
+const dollStage = n => n >= 5 ? '彩虹閃光款' : n >= 3 ? '金色光環款' : n >= 2 ? '皇冠款' : '一般款';
+function drawDoll() {
+  const r = Math.random() * 100, t = r < 70 ? 0 : r < 94 ? 1 : 2;
+  const ids = []; for (let k = 1; k <= 30; k++) if (DOLLS[k][1] === t) ids.push(k);
+  return ids[Math.floor(Math.random() * ids.length)];
+}
+async function dollPlay(after) {
+  after = after || (() => {});
+  if (dlGet('cm2dp') <= 0) return after();
+  dlSet('cm2dp', dlGet('cm2dp') - 1); dollBadge();
+  const id = drawDoll(), timers = []; let closed = false;
+  const T = (f, ms) => { const t = setTimeout(() => { if (!closed) f(); }, ms); timers.push(t); };
+  const m = document.createElement('div'); m.className = 'dlmodal'; document.body.appendChild(m);
+  const box = document.createElement('div'); box.className = 'dlbox'; m.appendChild(box);
+  const close = () => { closed = true; timers.forEach(clearTimeout); m.remove(); };
+  let before = 0;
+  const finish = async () => {
+    let n = 1; box.innerHTML = '<h2>🎁 打開中…</h2>';
+    try { const me = await Store.progress(S.code, S.seat, { doll: id }); S.me = me; n = (me.acc && me.acc.dl && me.acc.dl[id]) || 1; }
+    catch (e) { toast('娃娃存檔失敗：' + e.message); n = before + 1; }
+    if (closed) return;
+    const d = DOLLS[id], isNew = n === 1, up = [2, 3, 5].includes(n);
+    sfx.win(); confetti(box);
+    box.innerHTML = `<div class="dlres"><h2>${isNew ? '🎉 新朋友！' : '又見面了！'}</h2>${dollHTML(id, n, { big: true })}<div class="nm">${esc(d[0])}</div><div><span class="rtag r${d[1]}">${RAR[d[1]]} ${RSTAR[d[1]]}</span><span class="rtag r0" style="background:#FFE3EE;color:#C23C73">第 ${n} 次抽到</span></div><p class="muted" style="margin:6px 0">${isNew ? '放進娃娃櫃收藏吧！' : up ? `✨ 款式升級成「${dollStage(n)}」！` : `已經有 ${n} 隻囉${n < 5 ? '～再抽 ' + ((n < 3 ? 3 : 5) - n) + ' 次款式會升級' : '，已經是最閃亮的款式！'}`}</p><button class="btn lemon" id="dlOk">${dlGet('cm2dp') > 0 ? '好！再玩一次' : '放進娃娃櫃'}</button></div>`;
+    $('#dlOk', box).onclick = () => { const more = dlGet('cm2dp') > 0; close(); if (more) dollPlay(after); else after(); };
+  };
+  try { before = (S.me.acc && S.me.acc.dl && S.me.acc.dl[id]) || 0; } catch (e) {}
+  if (Math.random() < .5) clawGame(); else gachaGame();
+
+  function clawGame() {
+    let tries = 0;
+    const fl = ['🧸', '🐰', '🐻', '🐱', '🦊', '🐼', '🐸'];
+    box.innerHTML = `<h2>🕹️ 夾娃娃機！</h2><div class="clawbox"><div class="clawarm" id="arm"><div class="rope" id="rope"></div><div class="hand"><span class="gr">🪝</span></div><div class="hold">${dollPic(id)}</div></div><div class="floor">${fl.map(e => `<span>${e}</span>`).join('')}</div><div class="chute">出口</div></div><div class="dmmsg" id="msg">爪子會左右移動，按「放下爪子」抓娃娃！</div><button class="btn" id="go">放下爪子</button>`;
+    const arm = $('#arm', box), rope = $('#rope', box), msg = $('#msg', box), go = $('#go', box);
+    go.onclick = () => {
+      go.disabled = true; tries++; arm.classList.add('stop');
+      const left = arm.getBoundingClientRect().left - arm.parentElement.getBoundingClientRect().left + 30;
+      arm.style.animation = 'none'; arm.style.left = left + 'px'; sfx.coin();
+      rope.style.height = '150px'; msg.textContent = '放下去～';
+      const hit = tries >= 2 || Math.random() < .5;
+      T(() => { arm.classList.add('grab'); if (hit) arm.classList.add('has'); sfx.ok(); }, 950);
+      T(() => { rope.style.height = '26px'; msg.textContent = hit ? '抓到了！' : '咦？滑掉了…'; }, 1300);
+      if (hit) {
+        T(() => { arm.style.transition = 'left 1s'; arm.style.left = '35px'; }, 2300);
+        T(() => { arm.classList.add('fall'); arm.classList.remove('grab'); sfx.coin(); }, 3400);
+        T(finish, 4400);
+      } else {
+        T(() => { arm.classList.remove('grab'); msg.textContent = '差一點點！再試一次，這次一定抓得到！'; }, 2300);
+        T(() => { arm.style.transition = ''; arm.style.animation = ''; arm.style.left = ''; arm.classList.remove('stop'); go.disabled = false; go.textContent = '再放一次爪子（第 2 次機會）'; }, 3000);
+      }
+    };
+  }
+  function gachaGame() {
+    const cols = ['#FF6FA5', '#FFD447', '#43CFA8', '#6EC3FF', '#A685F2', '#FF9F43'];
+    const balls = Array.from({ length: 11 }, (_, k) => `<i class="ball" style="background:${cols[k % 6]};left:${(k * 37) % 150 + 4}px;top:${78 + ((k * 23) % 70) - (k % 3) * 12}px"></i>`).join('');
+    box.innerHTML = `<h2>🎰 扭蛋機！</h2><div class="gacha" id="gc"><div class="dome">${balls}</div><div class="body"></div><div class="slot"></div><div class="crank" id="crk">🔄</div><div class="cap" id="cap"><i class="t"></i><i class="b"></i></div></div><div class="dmmsg" id="msg">按一下轉轉看！</div><button class="btn" id="go">轉扭蛋</button>`;
+    const gc = $('#gc', box), cap = $('#cap', box), msg = $('#msg', box), go = $('#go', box), crk = $('#crk', box);
+    const turn = () => { go.disabled = true; go.onclick = null; crk.onclick = null; crk.classList.add('spin'); gc.classList.add('shake'); sfx.coin(); msg.textContent = '轉轉轉～';
+      T(() => { gc.classList.remove('shake'); cap.classList.add('drop'); sfx.ok(); msg.textContent = '掉出來了！點扭蛋打開它'; go.disabled = false; go.textContent = '打開扭蛋'; go.onclick = open; cap.onclick = open; }, 1100); };
+    const open = () => { go.disabled = true; go.onclick = null; cap.onclick = null; cap.classList.add('open'); sfx.win(); T(finish, 900); };
+    go.onclick = turn; crk.onclick = turn;
+  }
+}
+function openDolls() {
+  show('sDolls');
+  const dl = (S.me.acc && S.me.acc.dl) || {}; const kinds = Object.keys(dl).length, total = Object.values(dl).reduce((a, b) => a + b, 0), cr = dlGet('cm2dp'), c = dlGet('cm2dc');
+  $('#dlTop').innerHTML = `<h2 style="margin:0">已收集 <b class="num">${kinds}</b> / 30 款</h2><p class="muted" style="margin:4px 0">一共抽到 ${total} 隻・練習時每答對 6 題可以玩一次（目前累積 ${c} / 6 題）</p>${cr ? `<button class="btn lemon" id="dlPlay">🎁 玩一次娃娃機（還有 ${cr} 次）</button>` : ''}`;
+  if (cr) $('#dlPlay').onclick = () => dollPlay(() => { if (!$('#sDolls').classList.contains('hide')) openDolls(); });
+  $('#dlShelf').innerHTML = DOLLS.slice(1).map((d, k) => { const id = k + 1, n = dl[id] || 0; return `<div class="dlcell" data-d="${id}"><span class="no">${String(id).padStart(2, '0')}</span>${n > 1 ? `<span class="cnt">×${n}</span>` : ''}${dollHTML(id, n, { sil: !n })}<div class="nm">${n ? esc(d[0]) : '？？？'}</div><div class="rar">${n ? RSTAR[d[1]] : ''}</div></div>`; }).join('');
+}
+$('#btnDolls').onclick = () => openDolls();
+$('#dlShelf').addEventListener('click', e => {
+  const c = e.target.closest('[data-d]'); if (!c) return; const id = +c.dataset.d, n = ((S.me.acc && S.me.acc.dl) || {})[id] || 0, d = DOLLS[id];
+  if (!n) return toast('這隻還沒抽到喔！繼續練習就有機會～');
+  const m = document.createElement('div'); m.className = 'dlmodal';
+  m.innerHTML = `<div class="dlbox dlres"><h2>${esc(d[0])}</h2>${dollHTML(id, n, { big: true })}<div><span class="rtag r${d[1]}">${RAR[d[1]]} ${RSTAR[d[1]]}</span><span class="rtag r0" style="background:#FFE3EE;color:#C23C73">抽到 ${n} 次・${dollStage(n)}</span></div><p class="muted">款式升級：第 2 次👑皇冠　第 3 次金色光環　第 5 次彩虹閃光</p><button class="btn" id="dlX">好</button></div>`;
+  document.body.appendChild(m); m.onclick = ev => { if (ev.target === m || ev.target.id === 'dlX') m.remove(); };
+});
 
 /* ===== 多次錯題區 ===== */
 function unitNameOf(key) { for (const v of Object.values(VERSIONS)) { const f = v.units.find(x => x[1] === key); if (f) return f[0]; } return UNITNAME[key] || key; }
@@ -2416,6 +2589,7 @@ $('#btnRank').onclick = async () => {
   const me = coin.findIndex(s => s.seat === S.seat), mine = me >= 0 ? coin.filter(s => s.earned > coin[me].earned).length + 1 : 0;
   $('#rMine').textContent = me >= 0 ? `你現在是全班第 ${mine} 名，累積 ${+coin[me].earned} 枚金幣！` : '';
   $('#rCoin').innerHTML = coin.length ? row(coin, s => s.earned, '累積金幣') : '<tr><td class="muted">還沒有人上榜</td></tr>';
+  { const dl = list.filter(s => s.dolls > 0).sort((a, b) => b.dolls - a.dolls || byName(a, b)); $('#rDoll').innerHTML = dl.length ? row(dl, s => s.dolls, '娃娃款數（共30）') : '<tr><td class="muted">還沒有人收集到娃娃</td></tr>'; }
   $('#rSpeed').innerHTML = speed.length ? row(speed, s => s.best, '答對題數') : '<tr><td class="muted">還沒有人挑戰</td></tr>';
 };
 
@@ -2428,7 +2602,7 @@ async function teacherLoad(first) {
   S.code = code; S.pin = pin; $('#tLogin').classList.add('hide'); $('#tPanel').classList.remove('hide'); hwRefresh();
   $('#tRedeem').innerHTML = d.redeems.length ? d.redeems.map(r => `<div class="row" style="justify-content:space-between;border-bottom:2px solid #F7E6EE;padding:8px 0"><b>${esc(r.seat)} 申請兌換 350 枚</b><span><button class="btn mint sm" data-ok="${esc(r.id)}">確認兌換</button> <button class="btn ghost sm" data-no="${esc(r.id)}">退回</button></span></div>`).join('') : '<p class="muted">目前沒有</p>';
   const rows = d.students.sort((a, b) => String(a.seat).localeCompare(String(b.seat), 'zh-Hant'));
-  $('#tTable').innerHTML = '<tr><th>名字</th><th>目前金幣</th><th>累積金幣</th><th>速算最佳</th><th>星星總數</th></tr>' + (rows.length ? rows.map(s => `<tr><td>${esc(s.seat)}</td><td class="num">${+s.coins}${s.coins >= GOAL ? ' 🎁' : ''}</td><td class="num">${+s.earned}</td><td class="num">${+s.best}</td><td class="num">${+s.stars}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">還沒有學生登入</td></tr>');
+  $('#tTable').innerHTML = '<tr><th>名字</th><th>目前金幣</th><th>累積金幣</th><th>速算最佳</th><th>星星總數</th><th>🧸 娃娃</th></tr>' + (rows.length ? rows.map(s => `<tr><td>${esc(s.seat)}</td><td class="num">${+s.coins}${s.coins >= GOAL ? ' 🎁' : ''}</td><td class="num">${+s.earned}</td><td class="num">${+s.best}</td><td class="num">${+s.stars}</td><td class="num">${+s.dolls || 0}/30</td></tr>`).join('') : '<tr><td colspan="6" class="muted">還沒有學生登入</td></tr>');
 }
 $('#tRedeem').addEventListener('click', async e => { const b = e.target.closest('[data-ok],[data-no]'); if (!b) return; try { await Store.decide(S.code, S.pin, b.dataset.ok || b.dataset.no, !!b.dataset.ok); toast(b.dataset.ok ? '已兌換，扣 350 枚' : '已退回'); } catch (er) { toast(er.message); } teacherLoad(); });
 $('#btnCreate').onclick = async () => { const code = CLASS; if (!$('#nPin').value.trim()) return toast('老師密碼要填'); try { await Store.create($('#aKey').value.trim(), code, $('#nName').value.trim() || code, $('#nPin').value.trim()); toast('班級建立好了！'); $('#tCode').value = code; } catch (e) { toast(e.message); } };
