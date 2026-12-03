@@ -166,6 +166,13 @@ h2{font-size:30px;margin:4px 0 10px;line-height:1.15}
 .dots span.ok{background:var(--mint)}.dots span.bad{background:#FF9A9A}.dots span.now{background:var(--lemon);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--lemon)}
 .qtext{font-size:26px;font-weight:800;margin:14px 0;line-height:1.4;text-align:center}
 .qart{display:flex;justify-content:center;margin:6px 0 10px}
+.blk{display:inline-block;min-width:54px;height:44px;line-height:44px;margin:0 4px;border-bottom:4px solid #E0457B;background:#FFF3F8;border-radius:10px 10px 0 0;font-family:"Baloo 2",sans-serif;font-size:30px;color:#E0457B;text-align:center;vertical-align:middle;cursor:pointer}
+.blk.on{background:#FFE3EE;box-shadow:0 0 0 3px #FFB3D1}
+table.xt{border-collapse:collapse;font-size:22px;font-weight:700}.xt th,.xt td{border:3px solid #FFC4DA;padding:6px 16px;text-align:center;background:#fff}.xt th{background:#FFE3EE;color:#C23C73}
+.bar3{display:inline-block;text-align:center;font-family:"Baloo 2",sans-serif;font-size:30px}.bar3 .all{border:4px solid #E0457B;border-radius:12px;padding:4px 40px;background:#FFF3F8;margin-bottom:6px}.bar3 .two{display:flex;gap:10px;justify-content:center}.bar3 .two span{border:4px solid #6EC3FF;border-radius:12px;padding:4px 24px;background:#EAF6FF}
+.qart .row{display:flex;gap:30px;align-items:flex-end;justify-content:center;font-weight:800}
+.exwrong{text-align:left;max-width:640px;margin:10px auto}.exw{background:#FFF8FB;border-radius:14px;padding:8px 12px;margin:6px 0;font-size:17px}.exa{color:#2E9E6B;font-weight:800}
+
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:620px;margin:0 auto}
 .choices button{background:var(--soft);border-radius:20px;padding:14px;font-size:24px;font-weight:800;box-shadow:0 6px 0 var(--line);min-height:64px}
 .choices button.right{background:var(--mint);color:#fff}
@@ -938,7 +945,179 @@ const G = {
     () => pick([{ q: '正方形的 4 條邊長度……', kind: 'choice', a: '都一樣長', c: ['都一樣長', '兩長兩短', '都不一樣'] }, { q: '長方形的邊，哪個說法對？', kind: 'choice', a: '對面的邊一樣長', c: ['對面的邊一樣長', '4 條邊都一樣長', '只有 3 條邊'] }, { q: '圓形有幾個角？', kind: 'choice', a: '0 個', c: ['0 個', '1 個', '4 個'] }])
   ]
 };
+/* ===== 考卷風格題（參考各版本單元卷／段考卷的題型：是非、填充、進退位小記號、驗算、挑戰題、兩小題素養、看表格…；題目全部原創） ===== */
+const XN = ['小歐', '彤彤', '浩浩', '月月', '文杉', '晴晴', '小婷', '平平', '安安', '美美', '阿華', '皮皮', '瑞瑞', '嘉嘉', '哲立', '孟奇', '士迪', '佳佳'];
+const pn = k => shuffle(XN.slice()).slice(0, k);
+const XI = [['蛋黃酥', '盒'], ['鳳梨酥', '盒'], ['彈珠', '顆'], ['貼紙', '張'], ['鉛筆', '枝'], ['紙鶴', '隻'], ['故事書', '本'], ['氣球', '顆'], ['糖果', '顆'], ['卡片', '張']];
+const XM = [['小汽車', '臺'], ['筆記本', '本'], ['鉛筆盒', '個'], ['蛋糕', '塊'], ['布丁', '個'], ['襪子', '雙'], ['便當', '個'], ['玩具熊', '隻']];
+const tfQ = (s, t, hint, concept, lv = 1) => ({ q: '是非題：' + s, kind: 'choice', a: t ? '○ 對' : '× 錯', c: ['○ 對', '× 錯'], hint: hint || '想一想，這句話對不對？', concept, sec: 'tf', lv });
+const FQ = (q, a, o = {}) => Object.assign({ q, kind: 'fill', a, sec: 'fill', lv: 1 }, o);
+const SQ = (q, steps, o = {}) => Object.assign({ q, kind: 'seq', steps, a: steps.map(s => s.a), sec: 'lit', lv: 3 }, o);
+const xtbl = (head, rows) => `<table class="xt"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+const chs = (a, wrong) => shuffle([a, ...wrong]);
+const CN = n => { const d = '零一二三四五六七八九'; if (n < 100) return String(n); const h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, o = n % 10; let s = (h === 2 ? '二' : d[h]) + '百'; if (t === 0 && o) s += '零' + d[o]; else if (t) { s += d[t] + '十' + (o ? d[o] : ''); } return s; };
+const vertMark = (a, op, b) => { /* 直式（含進位／退位小記號，放在算完的詳解裡） */ return vert(a, op, b); };
+const XG = {};
+/* ---- 二位數加減 ---- */
+XG.addsub = [
+  () => { const add = Math.random() < .5, a = R(21, 68), b = R(12, 29); const c = add ? a + b : a - b, ns = add ? [[a, '被加數'], [b, '加數'], [c, '和']] : [[a, '被減數'], [b, '減數'], [c, '差']], all = add ? ['被加數', '加數', '和'] : ['被減數', '減數', '差']; const [x, role] = pick(ns); const ask = Math.random() < .5 ? role : pick(all.filter(r => r !== role)); const uniq = new Set([a, b, c]).size === 3; return uniq ? tfQ(`算式「${a}${add ? '＋' : '－'}${b}＝${c}」中，${x} 是${ask}。`, ask === role, add ? '被加數＋加數＝和' : '被減數－減數＝差', add ? '加法：被加數 ＋ 加數 ＝ 和。算式「23＋20＝43」，23 是被加數，20 是加數，43 是和。' : '減法：被減數 － 減數 ＝ 差。算式「75－25＝50」，75 是被減數，25 是減數，50 是差。') : tfQ('做加法直式計算時，個位數字要對齊個位，十位數字要對齊十位。', true, '直式要上下對齊位數', '直式計算：個位對個位、十位對十位，才不會算錯。'); },
+  () => { const a = R(21, 59), b = R(12, 39); return FQ(`被加數是 ${a}，加數是 ${b} 時，和是 ⟦0⟧。`, [a + b], { hint: '被加數 ＋ 加數 ＝ 和', concept: '被加數和加數合起來就是和。例：被加數 36、加數 38，和是 36 ＋ 38 ＝ 74。' }); },
+  () => { const a = R(41, 95), b = R(12, a - 6); return FQ(`被減數是 ${a}，減數是 ${b} 時，差是 ⟦0⟧。`, [a - b], { hint: '被減數 － 減數 ＝ 差', concept: '從被減數拿掉減數，剩下的是差。例：被減數 58、減數 43，差是 15。' }); },
+  () => { const a = R(21, 68), b = R(12, 29); return FQ(`算式「${a}＋${b}＝${a + b}」中，被加數是 ⟦0⟧，加數是 ⟦1⟧，和是 ⟦2⟧。`, [a, b, a + b], { hint: '先出現的是被加數，再來是加數，等號後面是和', concept: '加法算式：被加數 ＋ 加數 ＝ 和。' }); },
+  () => { let a, b; do { a = R(15, 79); b = R(12, 29); } while ((a % 10) + (b % 10) < 10 || a + b > 150); const u = a % 10 + b % 10, t = Math.floor(a / 10) + Math.floor(b / 10) + 1; return FQ(`直式計算 ${a}＋${b}：個位 ${a % 10}＋${b % 10}＝⟦0⟧，要向十位進 ⟦1⟧；十位 ${Math.floor(a / 10)}＋${Math.floor(b / 10)}＋1＝⟦2⟧。`, [u, 1, t], { art: vert(a, '＋', b), hint: '個位滿 10 要進 1 到十位，十位要多加 1', concept: '進位：個位合起來是 10 以上，就向十位進 1，十位相加時要把進來的 1 一起加。', lv: 2 }); },
+  () => { let a, b; do { a = R(31, 92); b = R(12, a - 6); } while (b % 10 <= a % 10 || a % 10 === 0 && false); const tA = Math.floor(a / 10), uA = a % 10; return FQ(`直式計算 ${a}－${b}：個位 ${uA} 不夠減 ${b % 10}，要從十位退 1，十位的 ${tA} 變成 ⟦0⟧，個位的 ${uA} 變成 ⟦1⟧。`, [tA - 1, uA + 10], { art: vert(a, '－', b), hint: '十位退 1，十位少 1，個位多 10', concept: '退位：個位不夠減，向十位借 1（等於 10），十位少 1、個位加 10 再減。例：64－29，十位 6 變 5，個位 4 變 14。', lv: 2 }); },
+  () => { let a, b; do { a = R(31, 92); b = R(12, a - 6); } while (b % 10 <= a % 10); return { q: '寫成直式算算看（要退位喔！）', art: vert(a, '－', b), kind: 'input', a: a - b, hint: `個位 ${a % 10} 不夠減 ${b % 10}，十位 ${Math.floor(a / 10)} 退 1 變成 ${Math.floor(a / 10) - 1}，個位變成 ${a % 10 + 10}`, sec: 'calc', lv: 1 }; },
+  () => { let a, b; do { a = R(15, 79); b = R(12, 79); } while ((a % 10) + (b % 10) < 10 || a + b > 150); return { q: '寫成直式算算看（要進位喔！）', art: vert(a, '＋', b), kind: 'input', a: a + b, hint: `個位 ${a % 10}＋${b % 10}＝${a % 10 + b % 10}，向十位進 1`, sec: 'calc', lv: 1 }; },
+  () => { const a = R(31, 95), b = R(12, a - 10), c = a - b; return FQ(`${a}－${b}＝${c}，用加法驗算：${c}＋${b}＝⟦0⟧。`, [a], { hint: '差 ＋ 減數 ＝ 被減數', concept: '驗算：減法的差加上減數，要等於被減數。', lv: 1 }); },
+  () => { const a = R(21, 68), b = R(12, 29), c = a + b; return FQ(`${a}＋${b}＝${c}，用減法驗算：${c}－${b}＝⟦0⟧。`, [a], { hint: '和 － 加數 ＝ 被加數', concept: '驗算：加法的和減去加數，要等於被加數。', lv: 1 }); },
+  () => { const a = R(10, 60), b = R(8, 39), c = R(20, 99); const v = a + b; const near = Math.random() < .35; const cc = near ? v : c; return { q: `<span class="num">${a}＋${b}　（　）　${cc}</span><br>在（　）裡填入 ＞、＜ 或 ＝`, kind: 'choice', a: v > cc ? '＞' : v < cc ? '＜' : '＝', c: ['＞', '＜', '＝'], hint: '先算出 ' + a + '＋' + b + ' 的答案，再和 ' + cc + ' 比大小', sec: 'fill', lv: 1 }; },
+  () => { const [p, q2] = pn(2), [it, un] = pick(XI), a = R(35, 62), d = R(4, 29); return W({ q: `${p}摺了 ${a} ${un}${it}，${q2}摺的比${p}多 ${d} ${un}，${q2}摺了幾${un}？`, tokens: [a, '＋', d], a: a + d, unit: un, sec: 'eq', lv: 2 }); },
+  () => { const [p, q2] = pn(2), a = R(63, 99), d = R(11, 29); return W({ q: `${p}的數學成績是 ${a} 分，${q2}的數學成績比${p}少 ${d} 分，${q2}的數學成績是幾分？`, tokens: [a, '－', d], a: a - d, unit: '分', sec: 'eq', lv: 2 }); },
+  () => { const [p] = pn(1), [it, un] = pick(XM), a = R(60, 99), b = R(21, a - 3); return W({ q: `${p}帶 ${a} 元去玩具店，買了 1 ${un}${b} 元的${it}後，還剩下多少元？`, tokens: [a, '－', b], a: a - b, unit: '元', sec: 'eq', lv: 2 }); },
+  () => { const [it, un] = pick(XM), a = R(31, 75); return W({ q: `大賣場特價，1 ${un}${it} 賣 ${a} 元，爸爸買了 2 ${un}，共要付多少元？`, tokens: [a, '＋', a], a: a * 2, unit: '元', sec: 'eq', lv: 2 }); },
+  () => { const [it1, u1] = pick(XM), a = R(12, 38), d = R(15, 49); return W({ q: `1 ${u1}${it1} 賣 ${a} 元，1 塊蛋糕比 1 ${u1}${it1}貴 ${d} 元，1 塊蛋糕要多少元？`, tokens: [a, '＋', d], a: a + d, unit: '元', sec: 'eq', lv: 2 }); },
+  () => { const d = R(2, 9), r = R(12, 49); return FQ(`媽媽買了一些雞蛋，回家發現破了 ${d} 顆，沒破的有 ${r} 顆，媽媽一共買了 ⟦0⟧ 顆雞蛋。`, [d + r], { hint: '破掉的 ＋ 沒破的 ＝ 全部', concept: '全部 ＝ 部分 ＋ 部分。把破掉的和沒破的合起來，就是原來買的。', sec: 'chal', lv: 3 }); },
+  () => { const [p, q2] = pn(2), a = R(55, 95), d = R(12, 35); return FQ(`${p}和${q2}一起逛文具店，${p}花了 ${a} 元，${p}比${q2}多花 ${d} 元，${q2}花了 ⟦0⟧ 元。`, [a - d], { hint: '多的那個人減掉多出來的錢，就是少的人花的錢', concept: '「比…多」的逆向思考：多的數 － 相差的數 ＝ 少的數。', sec: 'chal', lv: 3 }); },
+  () => { const h = R(30, 60), d = R(10, 30); return FQ(`美美的錢包只剩 ${h} 元，買一盒泡芙還差 ${d} 元，一盒泡芙是 ⟦0⟧ 元。`, [h + d], { hint: '還差多少，就是要再加上去', concept: '「還差」：東西的價錢 ＝ 現有的錢 ＋ 還差的錢。', sec: 'chal', lv: 3 }); },
+  () => { const T = R(24, 38), k = R(5, 12); return FQ(`二年甲班有 ${T} 個小朋友排隊量身高，小琪數了一下，排在她後面的有 ${k} 個人，小琪排在第 ⟦0⟧ 個。`, [T - k], { hint: '全部的人 － 她後面的人 ＝ 她的位置', concept: '排隊問題：全部人數 － 後面的人數 ＝ 她是第幾個。', sec: 'chal', lv: 3 }); },
+  () => { const t = R(36, 59), s = R(31, 69), u = R(28, 44), p = R(41, t + s - 1); const total = t + s; return SQ(`蛋塔店每天限量出爐。星期日上午烤了 ${t} 個蛋塔，下午烤了 ${s} 個蛋塔。`, [{ q: '(1) 這天共烤了幾個蛋塔？', a: total, unit: '個' }, { q: `(2) 這天限定每人只能買 1 個，佳佳是第 ${p} 位來買的，她買完後還剩幾個？`, a: total - p, unit: '個' }], { hint: '先算總共烤了多少個，再扣掉已經買走的人數', concept: '連續問題：第 (1) 題的答案要拿來用在第 (2) 題。' }); },
+  () => { const [a, b, c] = shuffle(XN.slice()).slice(0, 3), x = R(31, 66), y = R(31, 66), z = R(31, 66); const nm = [a, b, c], v = [x, y, z]; const i = R(0, 2); let j = R(0, 2); if (j === i) j = (j + 1) % 3; const ask = Math.random() < .5; const big = Math.max(v[i], v[j]), sm = Math.min(v[i], v[j]); const bi = v[i] >= v[j] ? i : j, si = bi === i ? j : i; return { q: ask ? `下面是 3 位小朋友跳繩的記錄表。${nm[i]}和${nm[j]}兩個人一共跳了幾下？` : `下面是 3 位小朋友跳繩的記錄表。${nm[bi]}比${nm[si]}多跳幾下？`, art: xtbl(nm, [v.map(n => n + ' 下')]), kind: 'input', a: ask ? v[i] + v[j] : v[bi] - v[si], hint: ask ? '把兩個人跳的下數加起來' : '用多的減少的', sec: 'lit', lv: 2 }; }
+];
+/* ---- 數到 300／200 以內的數 ---- */
+XG.num = max => [
+  () => { const step = pick([1, 1, 10, 10, 5]), up = Math.random() < .5; const s = R(100, max - step * 8), seq = Array.from({ length: 7 }, (_, k) => up ? s + k * step : s + (6 - k) * step); const b = shuffle([1, 2, 3, 4, 5]).slice(0, 2); let k = 0; const txt = seq.map((v, i) => b.includes(i) ? `⟦${k++}⟧` : v).join('－'); return FQ(`按照順序填填看：<br><span class="num">${txt}</span>`, b.sort((x, y) => x - y).map(i => seq[i]), { hint: `看清楚每次是${up ? '加' : '減'} ${step}`, concept: '數列要先找規律：每一個數和前一個數差多少。' }); },
+  () => { const ns = new Set(); while (ns.size < 4) ns.add(R(100, max)); const arr = [...ns]; const big = Math.random() < .5; return { q: `下面哪一個數最${big ? '大' : '小'}？`, kind: 'choice', a: String(big ? Math.max(...arr) : Math.min(...arr)), c: arr.map(String), hint: '先比百位，百位一樣再比十位', sec: 'fill', lv: 1 }; },
+  () => { const n = R(101, max - 1), h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, o = n % 10; return FQ(`${n} 是 ⟦0⟧ 個百、⟦1⟧ 個十和 ⟦2⟧ 個一合起來的。`, [h, t, o], { hint: '百位、十位、個位各是什麼數字', concept: '三位數：左邊是百位，中間是十位，右邊是個位。例：109 是 1 個百、0 個十和 9 個一。' }); },
+  () => { const n = R(101, max - 1); return { q: `<span class="num">${n}</span> 讀作什麼？`, kind: 'choice', a: CN(n), c: chs(CN(n), [CN(n + 10 > max ? n - 10 : n + 10), CN(n + 1 > max ? n - 1 : n + 1), CN(Math.floor(n / 100) * 100 + (n % 100 < 10 ? n % 100 * 10 : Math.floor(n % 100 / 10)))].filter((v, i, a) => v !== CN(n) && a.indexOf(v) === i)), hint: '先讀百位，再讀十位和個位，中間有 0 要讀「零」', sec: 'fill', lv: 1 }; },
+  () => { const t = R(1, 6), o = R(11, 19); return { q: `1 個百、${t} 個十和 ${o} 個一合起來是多少？`, kind: 'input', a: 100 + t * 10 + o, hint: `${o} 個一可以換成 1 個十和 ${o - 10} 個一`, concept: '個位超過 10，要換成十位：15 個一 ＝ 1 個十 ＋ 5 個一。', sec: 'fill', lv: 2 }; },
+  () => { const n = R(102, max - 2), d = pick([1, 10]); return FQ(`比 ${n} 大 ${d} 的數是 ⟦0⟧，比 ${n} 小 ${d} 的數是 ⟦1⟧。`, [n + d, n - d], { hint: `大 ${d} 就加 ${d}，小 ${d} 就減 ${d}` }); },
+  () => { const n = R(102, max - 2); return FQ(`${n} 的前一個數是 ⟦0⟧，後一個數是 ⟦1⟧。`, [n - 1, n + 1], { hint: '前一個少 1，後一個多 1' }); },
+  () => { const h = R(1, Math.floor(max / 100) - 0 || 1), t = R(0, 9), o = R(1, 9); return FQ(`小明有 ${h} 個 100 元、${t} 個 10 元和 ${o} 個 1 元硬幣，一共有 ⟦0⟧ 元。`, [h * 100 + t * 10 + o], { hint: '100 元有幾個、10 元有幾個、1 元有幾個，合起來', lv: 1 }); },
+  () => { const n = R(100, max - 40), h = n + R(8, 39); return FQ(`小明有 ${n} 元，想買 ${h} 元的玩具，還要再付 ⟦0⟧ 元才剛好。`, [h - n], { hint: '想買的錢 － 已經有的錢', lv: 2 }); },
+  () => { const n = R(101, max - 1), pos = pick([['百', 2], ['十', 1], ['個', 0]]); const d = Math.floor(n / 10 ** pos[1]) % 10, f = (d + R(1, 8)) % 10; const truth = Math.random() < .5; return tfQ(`${n} 的${pos[0]}位數字是 ${truth ? d : f}。`, truth, '看清楚是哪一個位數', '百位在最左邊，個位在最右邊。'); },
+  () => { const t = pick([10, 15, 20, 12]), h = Math.floor(t / 10); const truth = Math.random() < .5; return tfQ(t === 10 ? `10 個十合起來是 100。` : `${t} 個十合起來是 ${truth ? t * 10 : t * 10 + 10}。`, t === 10 ? true : truth, '1 個十是 10，幾個十就是幾十', '10 個十 ＝ 1 個百 ＝ 100。', 1); }
+];
+/* ---- 長度（公分） ---- */
+XG.length = [
+  () => { const a = R(3, 9), b = R(3, 9), c = R(1, Math.min(a, 3)); return FQ(`哥哥的積木接起來長 ${a} 公分，弟弟的積木接起來長 ${b} 公分，兩人的積木接起來，一共長 ⟦0⟧ 公分。`, [a + b], { hint: '把兩段的長度加起來', concept: '一個小方塊長 1 公分，幾個方塊接起來就是幾公分。' }); },
+  () => { const a = R(5, 10), b = R(3, 7), c = R(1, 3); return FQ(`哥哥有 ${a} 公分的積木，弟弟有 ${b} 公分。哥哥送給弟弟 ${c} 公分後，哥哥剩下 ⟦0⟧ 公分，弟弟共有 ⟦1⟧ 公分。`, [a - c, b + c], { hint: '送出去的人減，收到的人加', lv: 2 }); },
+  () => { const s = R(1, 5), e = R(s + 3, 14); return FQ(`物品的左邊對齊尺的 ${s}，右邊指到 ${e}，這個物品長 ⟦0⟧ 公分。`, [e - s], { hint: '用右邊的刻度減左邊的刻度', concept: '不是從 0 開始量時，長度 ＝ 右邊的刻度 － 左邊的刻度。', lv: 2 }); },
+  () => { const [p, q2] = pn(2), a = R(5, 8), b = a + R(2, 4), t = Math.random() < .5; return { q: `走廊的寬度和${p}的 ${a} 步一樣長，也和${q2}的 ${b} 步一樣長，誰的 1 步比較長？`, kind: 'choice', a: p, c: [p, q2], hint: '量同一個長度，步數越少，每一步越長', concept: '用不一樣長的步去量同一段路：每一步越長，需要的步數越少。', sec: 'fill', lv: 2 }; },
+  () => { const [p, q2, r] = pn(3), a = R(5, 8), b = a + R(2, 4); return { q: `接上題的情況：走廊的寬度和${p}的 ${a} 步一樣長，也和${q2}的 ${b} 步一樣長。${r}的 1 步比${q2}的長，${r}用自己的步量走廊的寬度，會比 ${b} 步多還是少？`, kind: 'choice', a: '少', c: ['多', '少'], hint: '一步越長，需要的步數越少', sec: 'lit', lv: 3 }; },
+  () => { const o = pick([['鉛筆', 17, [2, 70, 170]], ['課本的寬', 18, [3, 80, 180]], ['手掌的寬', 8, [1, 60, 80]], ['橡皮擦', 5, [1, 50, 150]], ['原子筆', 14, [2, 90, 140]], ['便利貼的邊', 7, [1, 70, 100]]]); const set = new Set([o[1], ...o[2]]); return { q: `${o[0]}大約長幾公分？`, kind: 'choice', a: `${o[1]} 公分`, c: chs(`${o[1]} 公分`, o[2].map(v => `${v} 公分`)), hint: '想一想一個一元硬幣大約 2 公分', sec: 'fill', lv: 2 }; },
+  () => { const a = R(12, 38), b = R(10, 37); const [x, y] = [Math.max(a, b), Math.min(a, b)]; if (x === y) return tfQ('量長度時，尺的 0 要對齊物品的一端。', true, '0 是起點', '量長度要把尺的 0 對齊物品的一端，再看另一端指到幾。'); return W({ q: `一條紅緞帶長 ${x} 公分，一條藍緞帶長 ${y} 公分，紅緞帶比藍緞帶長幾公分？`, tokens: [x, '－', y], a: x - y, unit: '公分', sec: 'eq', lv: 2 }); },
+  () => { const a = R(30, 60), c = R(8, 25); return FQ(`一條繩子長 ${a} 公分，剪掉一段後，剩下 ${a - c} 公分，剪掉了 ⟦0⟧ 公分。`, [c], { hint: '原來的長度 － 剩下的長度', sec: 'chal', lv: 3 }); },
+  () => { const [p, q2, r] = pn(3), x = R(12, 19), y = R(12, 19), z = R(12, 19); const v = [x, y, z], nm = [p, q2, r]; const mx = Math.max(...v), mn = Math.min(...v); return { q: `下面是 3 枝鉛筆的長度。最長的比最短的長幾公分？`, art: xtbl(nm.map(n => n + '的鉛筆'), [v.map(n => n + ' 公分')]), kind: 'input', a: mx - mn, hint: '先找最長和最短，再相減', sec: 'lit', lv: 2 }; },
+  () => tfQ('用尺量長度時，可以隨便從任何地方開始量，不用對齊 0。', false, '尺的 0 是起點', '量長度時要把物品的一端對齊尺的 0（或記得從哪個刻度開始）。'),
+  () => { const n = R(2, 9); return tfQ(`一個小方塊長 1 公分，${n} 個這樣的小方塊接起來長 ${n} 公分。`, true, '1 個 1 公分', '一個 1 公分的小方塊，幾個接起來就是幾公分。'); }
+];
+/* ---- 加減關係與應用 ---- */
+XG.rel = [
+  () => { const a = R(6, 39), b = R(6, 39), c = a + b; return FQ(`看圖填填看：整體是 ${c}，兩個部分是 ${a} 和 ${b}。<br>${a}＋${b}＝⟦0⟧　${b}＋${a}＝⟦1⟧　${c}－${a}＝⟦2⟧　${c}－${b}＝⟦3⟧`, [c, c, b, a], { art: `<div class="bar3"><div class="all">${c}</div><div class="two"><span>${a}</span><span>${b}</span></div></div>`, hint: '兩個部分合起來是整體；整體拿掉一個部分，剩下另一個部分', concept: '加減關係：a＋b＝c，b＋a＝c，c－a＝b，c－b＝a。' }); },
+  () => { const [p] = pn(1), a = R(60, 99), r = R(25, a - 15); return W({ q: `${p}原有 ${a} 顆彈珠，分給弟弟一些後，還剩下 ${r} 顆，${p}分給弟弟幾顆彈珠？`, tokens: [a, '－', r], a: a - r, unit: '顆', sec: 'eq', lv: 2 }); },
+  () => { const a = R(25, 55), T = R(a + 12, 99); return W({ q: `冰箱裡有 ${a} 罐飲料，老闆又放了一些後，一共有 ${T} 罐，老闆放了幾罐飲料？`, tokens: [T, '－', a], a: T - a, unit: '罐', sec: 'eq', lv: 2 }); },
+  () => { const [it, un] = pick(XI), a = R(15, 45), T = R(a + 12, 99); return W({ q: `有 ${T} ${un}${it}，賣掉一些後剩 ${a} ${un}，賣掉了幾${un}？`, tokens: [T, '－', a], a: T - a, unit: un, sec: 'eq', lv: 2 }); },
+  () => { const a = R(21, 60), b = R(12, 38), c = a + b; return { q: `<span class="num">（　）＋${b}＝${c}</span>，括號裡是多少？`, kind: 'input', a: a, hint: `和減加數：${c}－${b}`, concept: '找不知道的數：和 － 已知的加數 ＝ 不知道的加數。', sec: 'chal', lv: 3 }; },
+  () => { const a = R(40, 90), b = R(12, a - 10); return { q: `<span class="num">${a}－（　）＝${a - b}</span>，括號裡是多少？`, kind: 'input', a: b, hint: `被減數 － 差 ＝ 減數：${a}－${a - b}`, concept: '找減數：被減數 － 差 ＝ 減數。', sec: 'chal', lv: 3 }; },
+  () => { const a = R(31, 70), b = R(12, 25), c = a + b, ok = Math.random() < .5; const t = ok ? `${c}－${a}＝${b}` : `${c}－${a}＝${b + R(1, 5)}`; return tfQ(`因為 ${a}＋${b}＝${c}，所以 ${t}。`, ok, `用 ${c} 減 ${a}，看看是不是 ${b}`, '加法和減法可以互相驗算：a＋b＝c，所以 c－a＝b。', 1); },
+  () => { const a = R(31, 90), b = R(12, a - 10); return { q: `<span class="num">${a}－${b}＝${a - b}</span>，用哪一個算式驗算？`, kind: 'choice', a: `${a - b}＋${b}＝${a}`, c: chs(`${a - b}＋${b}＝${a}`, [`${a}＋${b}＝${a + b}`, `${b}－${a - b}＝${a}`]), hint: '差 ＋ 減數 ＝ 被減數', sec: 'fill', lv: 1 }; },
+  () => { const [p, q2] = pn(2), a = R(30, 60), T = R(a + 20, 99), x = T - a, g = R(5, 12); return SQ(`${p}有 ${a} 張貼紙，${q2}送給${p}一些貼紙後，${p}一共有 ${T} 張。`, [{ q: `(1) ${q2}送給${p}幾張貼紙？`, a: x, unit: '張' }, { q: `(2) ${p}再送給弟弟 ${g} 張以後，${p}還剩幾張？`, a: T - g, unit: '張' }], { hint: '第 (2) 題要用現在的總張數去減', concept: '兩小題要連著想：先求出一個數，再用它回答下一題。' }); }
+];
+/* ---- 容量 ---- */
+XG.capacity = [
+  () => { const [p, q2] = pn(2), a = R(3, 9); let b = R(3, 9); if (a === b) b++; return { q: `用同樣大的小杯子把甲瓶倒滿要 ${a} 杯，把乙瓶倒滿要 ${b} 杯，哪一瓶的容量比較大？`, kind: 'choice', a: a > b ? '甲瓶' : '乙瓶', c: ['甲瓶', '乙瓶', '一樣大'], hint: '杯數越多，容量越大', concept: '用同樣大的杯子去量，杯數越多，容量越大。', sec: 'fill', lv: 1 }; },
+  () => { const a = R(3, 9); let b = R(3, 9), c = R(3, 9); const vs = new Set([a]); while (vs.has(b)) b = R(3, 12); vs.add(b); while (vs.has(c)) c = R(3, 12); const items = [['甲', a], ['乙', b], ['丙', c]]; const sorted = items.slice().sort((x, y) => x[1] - y[1]).map(x => x[0]); return { q: '用同樣大的杯子量，把容量由少到多排排看', art: xtbl(['瓶子', '甲', '乙', '丙'], [['需要杯數', ...items.map(x => x[1] + ' 杯')]]), kind: 'order', a: sorted, items: shuffle(['甲', '乙', '丙']), hint: '先比較每一瓶需要幾杯', sec: 'lit', lv: 2 }; },
+  () => { const a = R(4, 9), d = R(2, 6); return FQ(`甲瓶可以倒滿 ${a} 杯水，乙瓶比甲瓶多 ${d} 杯，乙瓶可以倒滿 ⟦0⟧ 杯，兩瓶合起來共 ⟦1⟧ 杯。`, [a + d, a + a + d], { hint: '乙瓶 ＝ 甲瓶 ＋ 多的杯數；兩瓶再相加', lv: 2 }); },
+  () => tfQ('把水倒進不一樣形狀的容器，水的多少不會改變。', true, '只是換容器，水沒有變多也沒有變少', '倒來倒去只是換容器，水量不變。'),
+  () => tfQ('用大小不一樣的杯子量兩瓶水，杯數多的那瓶水一定比較多。', false, '杯子大小不同，不能直接比杯數', '要比較水的多少，必須用一樣大的杯子去量。', 2),
+  () => { const o = pick([['湯匙', '水桶', '馬克杯'], ['滴管', '保溫瓶', '養樂多瓶'], ['茶杯', '浴缸', '寶特瓶']]); return { q: `下面哪一個容器的容量最大？`, kind: 'choice', a: o[1], c: shuffle(o), hint: '想一想哪一個可以裝最多水', sec: 'fill', lv: 1 }; },
+  () => { const a = R(8, 15), d = R(2, 6); return W({ q: `一個水壺可以倒滿 ${a} 杯水，倒出 ${d} 杯後，壺裡還剩幾杯水？`, tokens: [a, '－', d], a: a - d, unit: '杯', sec: 'eq', lv: 2 }); },
+  () => { const [p, q2] = pn(2), a = R(5, 12), b = R(3, 9); return W({ q: `${p}喝了 ${a} 杯水，${q2}喝了 ${b} 杯水，兩個人一共喝了幾杯水？`, tokens: [a, '＋', b], a: a + b, unit: '杯', sec: 'eq', lv: 2 }); },
+  () => { const a = R(6, 12), b = R(3, 7), c = R(2, 6); return SQ(`飲料店準備了 ${a} 杯綠茶和 ${b} 杯紅茶。`, [{ q: '(1) 兩種茶一共有幾杯？', a: a + b, unit: '杯' }, { q: `(2) 賣掉 ${c} 杯後，還剩幾杯？`, a: a + b - c, unit: '杯' }], { hint: '先合起來，再減掉賣掉的', concept: '兩小題：第一題求總數，第二題用總數再減。' }); }
+];
+/* ---- 重量 ---- */
+XG.weight = [
+  () => { const [p, q2] = pn(2), a = R(4, 12); let b = R(4, 12); if (a === b) b++; return { q: `蘋果和 ${a} 個積木一樣重，橘子和 ${b} 個積木一樣重，哪一個比較重？`, kind: 'choice', a: a > b ? '蘋果' : '橘子', c: ['蘋果', '橘子', '一樣重'], hint: '積木一樣大，個數越多越重', sec: 'fill', lv: 1 }; },
+  () => { const a = R(5, 12), d = R(2, 6); return FQ(`甲和 ${a} 個積木一樣重，乙比甲重 ${d} 個積木，乙和 ⟦0⟧ 個積木一樣重。`, [a + d], { hint: '乙 ＝ 甲 ＋ 多的個數' }); },
+  () => { const o = pick([['書包', '鉛筆', '橡皮擦'], ['西瓜', '蘋果', '葡萄'], ['電腦', '剪刀', '迴紋針']]); return { q: '下面哪一個東西最重？', kind: 'choice', a: o[0], c: shuffle(o), hint: '想一想拿起來哪個最吃力', sec: 'fill', lv: 1 }; },
+  () => tfQ('天平往下沉的那一邊，東西比較重。', true, '重的那一邊會往下', '天平：往下沉的那一邊比較重，翹起來的那一邊比較輕。'),
+  () => { const a = R(4, 9), b = R(4, 9); return tfQ(`積木一樣大，${a} 個積木比 ${b} 個積木${a > b ? '重' : a < b ? '輕' : '一樣重'}。`, true, '個數多的比較重', '同樣的積木，個數越多越重。'); },
+  () => { const [p] = pn(1), a = R(6, 14), b = R(3, 9); return W({ q: `一個盒子和 ${a} 個彈珠一樣重，一個杯子和 ${b} 個彈珠一樣重，盒子和杯子合起來和幾個彈珠一樣重？`, tokens: [a, '＋', b], a: a + b, unit: '個', sec: 'eq', lv: 2 }); }
+];
+/* ---- 面積／面的大小 ---- */
+XG.area = [
+  () => { const a = R(5, 10); let b = R(5, 10); if (a === b) b++; const c = R(4, 11); const cells = [['甲', a], ['乙', b]]; return { q: '哪一個圖形的面積比較大？（每一小格一樣大）', art: `<div class="row"><div>甲<br>${gridShape(randShape(a), '#FF8FB8')}</div><div>乙<br>${gridShape(randShape(b), '#6EC3FF')}</div></div>`, kind: 'choice', a: a > b ? '甲' : '乙', c: ['甲', '乙'], hint: '數一數每個圖形有幾小格', sec: 'fill', lv: 1 }; },
+  () => { const vs = new Set(); while (vs.size < 3) vs.add(R(4, 11)); const v = [...vs], nm = ['甲', '乙', '丙'], col = ['#FF8FB8', '#6EC3FF', '#7BC950']; const sorted = nm.map((n, i) => [n, v[i]]).sort((a, b) => a[1] - b[1]).map(x => x[0]); return { q: '把面積由小排到大（每一小格一樣大）', art: `<div class="row">${nm.map((n, i) => `<div>${n}<br>${gridShape(randShape(v[i]), col[i])}</div>`).join('')}</div>`, kind: 'order', a: sorted, items: shuffle(nm.slice()), hint: '先數每個圖形各有幾格', sec: 'lit', lv: 2 }; },
+  () => { const o = pick([['教室的黑板', '大'], ['教室的前門', '大'], ['桌子的桌面', '大'], ['健保卡', '小'], ['10 元硬幣的面', '小'], ['便利貼', '小'], ['報紙', '大'], ['橡皮擦最大的面', '小']]); return { q: `${o[0]}的面積，比數學課本封面的面積大還是小？`, kind: 'choice', a: o[1], c: ['大', '小'], hint: '想一想它和課本封面疊起來誰比較大', sec: 'fill', lv: 1 }; },
+  () => { const a = R(5, 10), b = R(5, 10); if (a === b) return tfQ('把兩個面疊起來，完全一樣大，它們的面積就一樣大。', true, '', '兩個面疊起來完全重合，面積就一樣大。'); const A = randShape(a), B = randShape(b); return FQ(`甲圖形有 ${a} 格，乙圖形有 ${b} 格，${a > b ? '甲' : '乙'}比${a > b ? '乙' : '甲'}多 ⟦0⟧ 格，兩個合起來共 ⟦1⟧ 格。`, [Math.abs(a - b), a + b], { art: `<div class="row"><div>甲<br>${gridShape(A, '#FF8FB8')}</div><div>乙<br>${gridShape(B, '#6EC3FF')}</div></div>`, hint: '大的格數減小的格數；合起來用加的', lv: 2 }); },
+  () => tfQ('兩個面疊起來，完全一樣大，它們的面積一樣大。', true, '疊起來剛好一樣大', '比面積可以疊起來比，完全重合就是一樣大。'),
+  () => tfQ('面積大小一定要用尺量長度才知道。', false, '可以疊起來比，也可以數一樣大的小格', '比面積可以用疊的、用數格子的方法，不一定要量長度。', 2),
+  () => { const a = R(2, 5); let b = R(2, 5), c = R(2, 5); const vs = new Set([a]); while (vs.has(b)) b = R(1, 7); vs.add(b); while (vs.has(c)) c = R(1, 7); const nm = ['甲', '乙', '丙'], cut = [a, b, c]; const mn = Math.min(...cut); return { q: '在大小一樣的長方形紙上，分別剪下不一樣大的圖形。甲剪下 ' + a + ' 格、乙剪下 ' + b + ' 格、丙剪下 ' + c + ' 格，剩下面積最大的是哪一張？', kind: 'choice', a: nm[cut.indexOf(mn)], c: nm, hint: '紙一樣大，剪下的越少，剩下的越多', concept: '紙一樣大，剪掉的面積越小，剩下的面積越大。', sec: 'lit', lv: 3 }; }
+];
+/* ---- 兩步驟加減 ---- */
+XG.twostep = [
+  () => { const [p, q2, r] = pn(3), a = R(41, 90), b = R(5, 19), c = R(8, 19); return SQ(`${p}有 ${a} 枝鉛筆，先給${q2} ${b} 枝，再給${r} ${c} 枝。`, [{ q: `先算：${a}－${b}＝？`, a: a - b, unit: '' }, { q: `再算：${a - b}－${c}＝？（${p}還有幾枝鉛筆？）`, a: a - b - c, unit: '枝' }], { hint: '連續送出去，要一個一個減', concept: '兩步驟：先算第一個，再用結果算第二個。', sec: 'eq', lv: 2 }); },
+  () => { const a = R(21, 45), b = R(12, 35), c = R(11, 25); return SQ(`箱子裡原有 ${a} 顆藍球和 ${b} 顆紅球，拿出 ${c} 顆球後，剩下幾顆？`, [{ q: `先算：${a}＋${b}＝？（原來共幾顆）`, a: a + b, unit: '顆' }, { q: `再算：${a + b}－${c}＝？（還剩幾顆）`, a: a + b - c, unit: '顆' }], { hint: '先合起來，再拿走', sec: 'eq', lv: 2 }); },
+  () => { const a = R(8, 15), b = R(10, 20), c = R(4, 9); return SQ(`罐子裡有 ${a} 顆咖啡糖，汽水糖比咖啡糖多 ${b} 顆，水果糖比汽水糖多 ${c} 顆，水果糖有幾顆？`, [{ q: `先算汽水糖：${a}＋${b}＝？`, a: a + b, unit: '顆' }, { q: `再算水果糖：${a + b}＋${c}＝？`, a: a + b + c, unit: '顆' }], { hint: '一個一個比，先算汽水糖', sec: 'eq', lv: 2 }); },
+  () => { const a = R(50, 90), b = R(11, 28), c = R(10, 30); return { q: `<span class="num">${a}－${b}＋${c}＝（　）</span>`, kind: 'input', a: a - b + c, hint: `由左往右算：先算 ${a}－${b}＝${a - b}，再加 ${c}`, concept: '連加減的算式，由左到右一個一個算。', sec: 'calc', lv: 2 }; },
+  () => { const a = R(21, 55), b = R(12, 35), c = R(10, a + b - 5); return { q: `<span class="num">${a}＋${b}－${c}＝（　）</span>`, kind: 'input', a: a + b - c, hint: `先算 ${a}＋${b}＝${a + b}，再減 ${c}`, sec: 'calc', lv: 2 }; },
+  () => { const a = R(60, 95), b = R(10, 25), c = R(10, 25); return { q: `<span class="num">${a}－${b}－${c}＝（　）</span>`, kind: 'input', a: a - b - c, hint: `先算 ${a}－${b}＝${a - b}，再減 ${c}`, sec: 'calc', lv: 2 }; },
+  () => { const a = R(21, 45), b = R(12, 30), c = R(10, 20); const first = Math.random() < .5; return tfQ(first ? `${a}＋${b}－${c} 要先算 ${a}＋${b}。` : `${a}＋${b}－${c} 要先算 ${b}－${c}。`, first, '連加減由左往右算', '沒有括號的連加減算式，由左邊先算。'); },
+  () => { const a = R(70, 99), b = R(10, 25), c = R(10, 25), d = R(40, 99); const v = a - b - c; return { q: `<span class="num">${a}－${b}－${c}　（　）　${d}</span><br>先算出左邊，再填入 ＞、＜ 或 ＝`, kind: 'choice', a: v > d ? '＞' : v < d ? '＜' : '＝', c: ['＞', '＜', '＝'], hint: `先算 ${a}－${b}－${c}`, sec: 'fill', lv: 2 }; },
+  () => { const [p] = pn(1), a = R(60, 95), b = R(10, 25), c = R(5, 20); return SQ(`${p}帶 ${a} 元去文具店，買了 ${b} 元的橡皮擦和 ${c} 元的尺。`, [{ q: '(1) 兩樣東西一共多少元？', a: b + c, unit: '元' }, { q: '(2) 付完錢後，還剩下多少元？', a: a - b - c, unit: '元' }], { hint: '先算花的錢，再算剩的錢', sec: 'lit', lv: 3 }); }
+];
+/* ---- 乘法 ---- */
+XG.mul = list => [
+  () => { const a = pick(list), b = R(2, 9); return FQ(`${a} × ${b} ＝ ⟦0⟧`, [a * b], { hint: `${a} 的 ${b} 倍，也就是 ${b} 個 ${a} 相加` }); },
+  () => { const a = pick(list); let b = R(2, 9); if (a === b) b = b === 9 ? 2 : b + 1; return { q: `「${a}×${b}＝${a * b}」表示什麼？`, kind: 'choice', a: `${a} 的 ${b} 倍是 ${a * b}`, c: chs(`${a} 的 ${b} 倍是 ${a * b}`, [`有 ${a} 個 ${b} 相加是 ${a * b}`, `${b} 的 ${a} 倍是 ${a * b}`]), hint: '乘法：每份的數 × 份數，是「每份數的幾倍」', concept: `${a}×${b} 表示 ${a} 的 ${b} 倍，也就是 ${b} 個 ${a} 相加。`, sec: 'fill', lv: 2 }; },
+  () => { const a = pick(list), b = R(3, 6); return FQ(`${Array(b).fill(a).join('＋')}＝⟦0⟧，記成 ${a} × ⟦1⟧ ＝ ⟦2⟧。`, [a * b, b, a * b], { hint: `有 ${b} 個 ${a}`, concept: '同樣的數相加，可以用乘法記：幾個幾相加。' }); },
+  () => { const a = pick(list), b = R(2, 9); return FQ(`${a} 的 ${b} 倍是 ⟦0⟧。`, [a * b], { hint: `${a} × ${b}` }); },
+  () => { const a = pick(list), b = R(2, 9); return { q: `<span class="num">${a} × （　）＝ ${a * b}</span>，括號裡是多少？`, kind: 'input', a: b, hint: `${a} 乘幾是 ${a * b}？想一想 ${a} 的乘法`, sec: 'chal', lv: 3 }; },
+  () => { const [p, q2] = pn(2), a = R(3, 7), b = pick([2, 3, 4, 5]); return W({ q: `${p}有 ${a} 輛玩具車，${q2}的玩具車數量是${p}的 ${b} 倍，${q2}有幾輛玩具車？`, tokens: [a, '×', b], a: a * b, unit: '輛', sec: 'eq', lv: 2 }); },
+  () => { const [it, un] = pick([['蛋塔', '個'], ['餅乾', '片'], ['糖果', '顆'], ['鉛筆', '枝']]), a = pick(list), b = R(2, 9); return W({ q: `1 盒${it}有 ${a} ${un}，嘉嘉買了 ${b} 盒，共買了幾${un}${it}？`, tokens: [a, '×', b], a: a * b, unit: un, sec: 'eq', lv: 2 }); },
+  () => { const a = pick(list), b = R(2, 9), ok = Math.random() < .5; return tfQ(`${a}×${b}＝${ok ? a * b : a * b + pick([-2, 2, 3])}。`, ok, `想一想 ${a} 的乘法`, '用乘法表檢查看看。'); },
+  () => { const a = pick(list), b = R(3, 9); if (a === b) return tfQ('2×3 和 3×2 的答案一樣。', true, '', '乘法交換：兩個數交換位置，答案一樣。'); return tfQ(`${a}×${b} 和 ${b}×${a} 的答案一樣。`, true, '交換位置答案不變', '乘法可以交換位置，答案一樣。'); },
+  () => { const a = pick(list), b = R(3, 8), c = R(2, a * b - 4); return SQ(`1 盒有 ${a} 個，買了 ${b} 盒。`, [{ q: '(1) 一共有幾個？', a: a * b, unit: '個' }, { q: `(2) 吃掉 ${c} 個後，還剩幾個？`, a: a * b - c, unit: '個' }], { hint: '先用乘法算全部，再減吃掉的', sec: 'lit', lv: 3 }); }
+];
+/* ---- 時間（幾時幾分） ---- */
+XG.time = [
+  () => { const h = R(1, 12), m = pick([R(40, 59), R(41, 59), R(1, 9) * 5 + 35]); const nx = h % 12 + 1; return { q: `「${h} 時 ${m} 分」時，時針會指在哪兩個數字之間？`, kind: 'choice', a: `${h} 和 ${nx}`, c: chs(`${h} 和 ${nx}`, [`${(h + 3) % 12 + 1} 和 ${(h + 4) % 12 + 1}`, `${(h + 5) % 12 + 1} 和 ${(h + 6) % 12 + 1}`]), hint: '幾時幾分，時針會在幾和下一個數字之間', concept: '分針走一圈，時針才走一大格。幾時幾分，時針會在「幾」和「下一個數字」中間。', sec: 'fill', lv: 2 }; },
+  () => { const h = R(1, 11), m = pick([0, 5, 10, 15, 20, 25]), k = R(5, 30 - (m > 25 ? 0 : 0)); const e = m + k; return FQ(`鐘面現在是 ${h} 時 ${m} 分，分針再走 ${k} 小格，是經過 ⟦0⟧ 分鐘，變成 ⟦1⟧ 時 ⟦2⟧ 分。`, [k, h, e], { art: svgClock(h, m), hint: '1 小格是 1 分鐘', concept: '分針走 1 小格是 1 分鐘，走 1 大格是 5 分鐘。', lv: 2 }); },
+  () => { const h = R(1, 11), m = pick([0, 5, 10, 15]), g = R(2, 6); const e = m + g * 5; return FQ(`鐘面現在是 ${h} 時 ${m} 分，分針再走 ${g} 大格，是經過 ⟦0⟧ 分鐘，變成 ⟦1⟧ 時 ⟦2⟧ 分。`, [g * 5, h, e], { art: svgClock(h, m), hint: '1 大格是 5 分鐘', lv: 2 }); },
+  () => { const s = R(7, 11), e = R(1, 5), ke = pick(['上午', '下午']); return FQ(`從上午 ${s} 時到下午 ${e} 時，共經過 ⟦0⟧ 小時。`, [e + 12 - s], { hint: '上午到下午，下午的時間要加 12 再減', concept: '下午 1 時就是 13 時。從 8 時到 13 時，經過 13－8＝5 小時。', lv: 3, sec: 'chal' }); },
+  () => { const s = R(7, 10), k = R(2, 5); return FQ(`從上午 ${s} 時到上午 ${s + k} 時，共經過 ⟦0⟧ 小時。`, [k], { hint: '大時間減小時間' }); },
+  () => { const h = R(1, 12), m = pick([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]); return FQ(`鐘面時刻是 ⟦0⟧ 時 ⟦1⟧ 分。`, [h, m], { art: svgClock(h, m), hint: '先看短針（時針），再看長針（分針）', concept: '短針是時針，長針是分針。分針指到 1 是 5 分，指到 2 是 10 分，以此類推。', lv: 1 }); },
+  () => tfQ('1 小時等於 60 分鐘。', true, '', '1 小時 ＝ 60 分鐘。'),
+  () => tfQ('時針走 1 大格是 5 分鐘。', false, '分針走 1 大格才是 5 分鐘', '分針走 1 大格是 5 分鐘；時針走 1 大格是 1 小時。'),
+  () => { const h = R(1, 11), m = pick([0, 15, 30, 45]), k = pick([15, 30, 45]), t = m + k, hh = h + Math.floor(t / 60), mm = t % 60; return FQ(`${h} 時 ${m} 分過了 ${k} 分鐘，是 ⟦0⟧ 時 ⟦1⟧ 分。`, [hh, mm], { hint: '分鐘滿 60 要進 1 小時', lv: 2 }); },
+  () => tfQ('分針走 1 圈是 60 分鐘，也就是 1 小時。', true, '分針走一圈是 60 小格', '分針走 1 圈，60 小格，就是 60 分鐘，也就是 1 小時。')
+];
+/* ---- 平面圖形 ---- */
+XG.shapes = [
+  () => { const k = pick([['三角形', 3, 3], ['正方形', 4, 4], ['長方形', 4, 4], ['五邊形', 5, 5]]); return FQ(`${k[0]}有 ⟦0⟧ 個邊、⟦1⟧ 個頂點、⟦2⟧ 個角。`, [k[1], k[1], k[1]], { hint: '邊、頂點、角的個數都一樣', concept: '平面圖形的邊數、頂點數、角數都一樣多。' }); },
+  () => { const a = R(3, 12); return W({ q: `一個正方形的邊長是 ${a} 公分，它的周長是幾公分？（周長就是 4 個邊加起來）`, tokens: [a, '×', 4], a: a * 4, unit: '公分', sec: 'eq', lv: 2 }); },
+  () => { const a = R(3, 10); return W({ q: `一個正三角形的邊長是 ${a} 公分，它的周長是幾公分？`, tokens: [a, '×', 3], a: a * 3, unit: '公分', sec: 'eq', lv: 2 }); },
+  () => { const a = R(5, 12), b = R(2, 4); return { q: `一個長方形的長是 ${a} 公分，寬是 ${b} 公分，它的周長是幾公分？（4 個邊加起來）`, kind: 'input', a: 2 * (a + b), hint: `${a}＋${b}＋${a}＋${b}`, concept: '長方形有兩個長、兩個寬，周長是 4 個邊全部加起來。', sec: 'chal', lv: 3 }; },
+  () => tfQ('正方形的 4 個邊一樣長。', true, '', '正方形：4 個邊一樣長，4 個角都是直角。'),
+  () => tfQ('長方形的 4 個邊都一樣長。', false, '長方形有兩個長邊、兩個短邊', '長方形：對邊一樣長，但相鄰的邊長度可以不同。'),
+  () => { const n = pick([3, 4, 5, 6]); const nm = { 3: '三角形', 4: '四邊形', 5: '五邊形', 6: '六邊形' }; const truth = Math.random() < .5; const m = truth ? n : n === 3 ? 4 : n - 1; return tfQ(`${nm[n]}有 ${m} 個角。`, truth, '邊有幾個，角就有幾個', '圖形有幾個邊，就有幾個頂點、幾個角。'); },
+  () => { const a = R(3, 9); return { q: '兩條邊相接的那個點，叫做什麼？', kind: 'choice', a: '頂點', c: ['頂點', '邊', '周長'], hint: '兩條邊相接的地方是尖尖的點', sec: 'fill', lv: 1 }; },
+  () => { const a = R(4, 9), e = R(3, 9); return SQ(`一個正方形的邊長是 ${a} 公分。`, [{ q: '(1) 它的周長是幾公分？', a: a * 4, unit: '公分' }, { q: `(2) 用一條 ${a * 4 + e} 公分的繩子圍這個正方形一圈，繩子會剩下幾公分？`, a: e, unit: '公分' }], { hint: '先算周長，再用繩長減周長', sec: 'lit', lv: 3 }); }
+];
+const XKEY = k => k === 'num300' || k === 'num200' ? 'num' : k === 'mulA' || k === 'mulB' ? 'mul' : k;
+function xgens(key) {
+  switch (key) {
+    case 'num300': return XG.num(300); case 'num200': return XG.num(200);
+    case 'mulA': return XG.mul([2, 5, 4, 8]); case 'mulB': return XG.mul([3, 6, 7, 9]);
+    case 'capweight': return XG.capacity.concat(XG.weight);
+    default: return XG[key] || [];
+  }
+}
+
 function gensFor(key) {
+  return (gensBase(key) || []).concat(xgens(key));
+}
+function gensBase(key) {
   switch (key) {
     case 'num300': return G.num(300); case 'num200': return G.num(200);
     case 'mulA': return G.mul([2, 5, 4, 8]); case 'mulB': return G.mul([3, 6, 7, 9]);
@@ -1310,6 +1489,31 @@ function genByGid(gid) {
   else { const f = gensFor(key)[+id]; if (!f) return null; q = f(); if (q.kind === 'choice' && !q.c) return null; q.gid = gid; }
   return q;
 }
+
+/* ===== 模擬考卷：100 分（是非 10＋填充 30＋計算 20＋列式記答案 20＋素養 20） ===== */
+const EXSEC = { tf: ['一、是非題', 2], fill: ['二、填充題', 3], calc: ['三、計算題', 5], eq: ['四、列式並記答案', 5], lit: ['五、素養題', 10] };
+function examQs(key) {
+  const gens = gensFor(key), nb = gens.length - xgens(key).length, pool = [], seen = new Set();
+  for (let pass = 0; pass < 10; pass++) gens.forEach((f, i) => {
+    if (i < nb && pass > 2) return;
+    let q; try { q = f(); } catch (e) { return; }
+    if (!q || (q.kind === 'choice' && !q.c)) return;
+    if (!q.sec) q.sec = i < nb ? (q.kind === 'input' ? 'calc' : q.kind === 'wp' ? 'eq' : 'fill') : 'fill';
+    const sg = JSON.stringify([q.q, q.art, q.a]); if (seen.has(sg)) return; seen.add(sg);
+    q.gid = `${key}:${i}`; q.xi = i; pool.push(q);
+  });
+  const used = new Set(), out = [];
+  const isTf = q => q.sec === 'tf', isFill = q => q.sec === 'fill' && !isTf(q), isCalc = q => q.sec === 'calc' && q.kind === 'input', isEq = q => q.kind === 'wp' && q.mode === 'eq', isLit = q => q.sec === 'lit' || q.sec === 'chal' || q.kind === 'seq';
+  const plan = [['tf', 5, isTf], ['fill', 10, isFill], ['calc', 4, isCalc], ['eq', 4, isEq], ['lit', 2, isLit]];
+  const chosen = {};
+  plan.forEach(([k, n, fn]) => { chosen[k] = shuffle(pool.filter(q => !used.has(q) && fn(q))).slice(0, n); chosen[k].forEach(q => used.add(q)); });
+  // 不足的題數：先用同單元的其他新題補，再用一般題補
+  const rest = () => shuffle(pool.filter(q => !used.has(q)));
+  plan.forEach(([k, n]) => { while (chosen[k].length < n) { const r = rest(); if (!r.length) break; chosen[k].push(r[0]); used.add(r[0]); } });
+  plan.forEach(([k, n]) => { while (chosen[k].length < n) { const q = makePractice(key, 1)[0]; if (q) chosen[k].push(q); else break; } });
+  plan.forEach(([k]) => chosen[k].forEach((q, j) => { q.secKey = k; q.secName = EXSEC[k][0]; q.pts = EXSEC[k][1]; q.secNo = j + 1; out.push(q); }));
+  return out;
+}
 /* 題庫：每題記「題型編號＋隨機種子」，用同一個種子就會做出同一道題（體積小、離線也能用） */
 function withSeed(seed, fn) {
   const orig = Math.random; let a = seed >>> 0;
@@ -1317,7 +1521,7 @@ function withSeed(seed, fn) {
   try { return fn(); } finally { Math.random = orig; }
 }
 function bankQ(e) { let q = null; try { q = withSeed(e.s, () => genByGid(e.g)); } catch (er) {} if (q) { q.bankId = e.id; q.gid = e.g; } return q; }
-const plainQ = q => String(q.q).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').slice(0, 40);
+const plainQ = q => String(q.q).replace(/⟦\d+⟧/g, '＿').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').slice(0, 40);
 
 /* ===== 教學小影片（動畫＋字幕，無聲音） ===== */
 const L = {
@@ -1731,6 +1935,8 @@ const starCount = value => Math.min(MAXSTAR, Math.max(0, value | 0));
 // 星星：每完整玩完一次（過關→開寶箱→卡丁車→金幣存進存錢筒）得 1 顆，最多 7 顆，滿了還能繼續玩
 function ansText(q) {
   if (q.kind === 'wp') return q.ex;
+  if (q.kind === 'fill') return String(q.q).replace(/<[^>]*>/g, ' ').replace(/⟦(\d+)⟧/g, (m, n) => '【' + q.a[+n] + '】');
+  if (q.kind === 'seq') return q.steps.map(t => t.q.replace(/^\(\d\)\s*/, '') + ' → ' + t.a + (t.unit || '')).join('；');
   if (q.kind === 'order') return q.a.join(' ＜ ');
   if (q.kind === 'coins') return `${q.a} 元`;
   if (q.kind === 'clock') return `${q.h} 時 ${q.a} 分`;
@@ -1913,6 +2119,13 @@ function startQuiz(opts = {}) {
       stage.innerHTML = `<div class="center" style="padding:30px 0"><div style="font-size:70px">🌟</div><h2>練習完成！</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題</p><p class="muted">一次答對的題型，錯題次數會減少 1 次喔</p><button class="btn" id="bk">回多次錯題區</button></div>`;
       sfx.win(); $('#bk').onclick = openWeak; return;
     }
+    if (mode === 'exam') {
+      const sc = qs.reduce((t, q, k) => t + (res[k] ? q.pts : 0), 0), bad = qs.map((q, k) => [q, k]).filter(([q, k]) => !res[k]);
+      const bySec = {}; qs.forEach((q, k) => { const b = bySec[q.secName] = bySec[q.secName] || [0, 0]; b[1] += q.pts; if (res[k]) b[0] += q.pts; });
+      stage.innerHTML = `<div class="center" style="padding:20px 0"><div style="font-size:70px">${sc >= 90 ? '🏆' : sc >= 70 ? '🌟' : '💪'}</div><h2>模擬考卷成績</h2><p style="font-size:44px;margin:4px 0"><b class="num">${sc}</b> 分</p><p class="muted">${Object.entries(bySec).map(([n, b]) => `${n} ${b[0]}/${b[1]}`).join('　')}</p><div class="exwrong">${bad.length ? '<h3>訂正區（答錯的題目）</h3>' + bad.map(([q, k]) => `<div class="exw"><b>${q.secName} 第 ${q.secNo} 題</b>　${esc(plainQ(q))}<br><span class="exa">✅ ${esc(ansText(q))}</span></div>`).join('') : '<p style="font-size:22px">全部答對，太厲害了！🎉</p>'}</div><button class="btn" id="bk">回關卡</button> <button class="btn lemon" id="again">再考一份</button></div>`;
+      sfx.win(); $('#bk').onclick = () => goHome(); $('#again').onclick = () => startQuiz({ mode: 'exam', qs: examQs(u[1]), title: opts.title });
+      return;
+    }
     const pass = ok >= cfg.pass, stars = pass ? 1 : 0;
     S.ukey = `${S.ver}-${S.unit + 1}${mode === 'wp' ? 'w' : ''}`;
     stage.innerHTML = `<div class="center" style="padding:30px 0"><div class="face">${IMG(pass ? 'm_dance' : 'm_cheer')}</div><h2>${pass ? '闖關成功！' : '差一點點！'}</h2><p style="font-size:24px">第一次就答對 <b class="num">${ok}</b> / ${n} 題</p><p class="muted">${pass ? '去打開寶箱、玩完卡丁車、把金幣存進存錢筒，就會得到 1 顆星！' : `要第一次就答對 ${cfg.pass} 題以上才能過關，答錯的題型會放進「多次錯題區」讓你練習。再去拿一次鑰匙挑戰吧！`}</p><button class="btn ${pass ? 'lemon' : ''}" id="${pass ? 'goReward' : 'again'}">${pass ? '打開寶箱' : '再挑戰一次'}</button></div>`;
@@ -1930,6 +2143,7 @@ function startQuiz(opts = {}) {
     submitted = true;
     $('#ans', stage).inert = true;
     const q = qs[i]; attempt++;
+    if (mode === 'exam') { res[i] = !!isOk; tries[i] = 1; if (isOk) { if (S.me.weak && S.me.weak[q.gid] > 0) addW(q.gid, -1); } else addW(q.gid, 1); i++; setTimeout(next, 120); return; }
     if (isOk) {
       sfx.ok();
       tries[i] = attempt;
@@ -1950,17 +2164,19 @@ function startQuiz(opts = {}) {
     }
     else overlay('😮', '正確答案在這裡', `<p class="tip">✅ ${esc(ansText(q))}</p><p class="tip">📖 ${esc(t.concept)}</p><p class="muted">這題已放進「多次錯題區」，之後再練習！</p>`, i + 1 >= qs.length ? '看成績' : '下一題', () => { i++; next(); });
   }
-  function head() { return `<div class="qhead"><span class="chip">第 ${i + 1} / ${qs.length} 題${attempt ? `・第 ${attempt + 1} 次` : ''}</span>${HW && HW.h.mins && HW.mode !== 'practice' ? '<span class="chip" id="hwTm">⏱</span>' : ''}<div class="dots ${qs.length > 12 ? 'many' : ''}">${qs.map((_, k) => `<span class="${k < i ? (res[k] ? 'ok' : 'bad') : k === i ? 'now' : ''}"></span>`).join('')}</div></div>`; }
+  function head() { return `<div class="qhead"><span class="chip">第 ${i + 1} / ${qs.length} 題${attempt ? `・第 ${attempt + 1} 次` : ''}</span>${qs[i] && qs[i].secName ? `<span class="chip wptag">${qs[i].secName}（${qs[i].pts} 分）</span>` : ''}${HW && HW.h.mins && HW.mode !== 'practice' ? '<span class="chip" id="hwTm">⏱</span>' : ''}<div class="dots ${qs.length > 12 ? 'many' : ''}">${qs.map((_, k) => `<span class="${k < i ? (res[k] ? 'ok' : 'bad') : k === i ? 'now' : ''}"></span>`).join('')}</div></div>`; }
   function render(q) {
     submitted = false;
     S.curQ = q;
     const wpTag = q.kind === 'wp' ? `<span class="chip wptag">${q.long ? '📖 應用題（長）' : '📝 應用題'}</span>` : '';
-    stage.innerHTML = head() + `<div class="qtext ${q.kind === 'wp' && q.long ? 'qlong' : ''}">${wpTag}${q.pre ? zy(q.pre) + '<br>' : ''}${zy(q.q)}</div>${q.art ? `<div class="qart">${q.art}</div>` : ''}<div id="ans"></div>`;
+    stage.innerHTML = head() + `<div class="qtext ${q.kind === 'wp' && q.long ? 'qlong' : ''}">${wpTag}${q.pre ? zy(q.pre) + '<br>' : ''}${qBody(q)}</div>${q.art ? `<div class="qart">${q.art}</div>` : ''}<div id="ans"></div>`;
     const A = $('#ans');
     if (q.kind === 'choice') {
       A.innerHTML = `<div class="choices">${q.c.map(c => `<button data-v="${esc(c)}">${zy(esc(c))}</button>`).join('')}</div>`;
       A.querySelectorAll('button').forEach(b => b.onclick = () => { if (A.inert) return; const ok = b.dataset.v === String(q.a); b.classList.add(ok ? 'right' : 'wrong'); A.inert = true; choiceTimer = setTimeout(() => judge(ok), 250); });
-    } else if (q.kind === 'input') numberInput(A, v => judge(v === q.a), q.cu || '');
+    } else if (q.kind === 'fill') fillInput(A, q, ok => judge(ok));
+    else if (q.kind === 'seq') seqInput(A, q, ok => judge(ok));
+    else if (q.kind === 'input') numberInput(A, v => judge(v === q.a), q.cu || '');
     else if (q.kind === 'order') orderInput(A, q, arr => judge(arr.every((v, k) => String(v) === String(q.a[k]))));
     else if (q.kind === 'coins') coinInput(A, q.a, ok => judge(ok));
     else if (q.kind === 'clock') clockInput(A, q, ok => judge(ok));
@@ -2110,12 +2326,16 @@ async function openWeak() {
 }
 function chooseLevel(i) {
   S.unit = i; const u = VERSIONS[S.ver].units[i];
-  if (!hasWP(u[1])) { S.qmode = 'main'; return startKey(); }
+  const wp = hasWP(u[1]);
   const st = k => starCount(S.me.stars[`${S.ver}-${i + 1}${k}`]), sv = n => '★'.repeat(n) + '☆'.repeat(MAXSTAR - n);
   const m = document.createElement('div'); m.className = 'lvlmodal';
-  m.innerHTML = `<div class="card center" style="max-width:460px;width:92vw"><h2>第 ${i + 1} 關：${esc(u[0])}</h2><p class="muted">選一個關卡開始（每關都要先拿鑰匙，滿 7 顆星後還是可以再玩）</p><button class="btn lemon big" data-m="main">📝 練習關<br><small>20 題練習＋4 題應用題　${sv(st(''))}</small></button><button class="btn sky big" data-m="wp">📖 應用題關<br><small>3 題短題＋3 題長題　${sv(st('w'))}</small></button><button class="btn ghost sm" data-m="x" style="margin-top:8px">取消</button></div>`;
+  m.innerHTML = `<div class="card center" style="max-width:460px;width:92vw"><h2>第 ${i + 1} 關：${esc(u[0])}</h2><p class="muted">選一個關卡開始（闖關要先拿鑰匙，滿 7 顆星後還是可以再玩）</p><button class="btn lemon big" data-m="main">📝 練習關<br><small>${wp ? '20 題練習＋4 題應用題' : '24 題練習'}　${sv(st(''))}</small></button>${wp ? `<button class="btn sky big" data-m="wp">📖 應用題關<br><small>3 題短題＋3 題長題　${sv(st('w'))}</small></button>` : ''}<button class="btn big" data-m="exam" style="background:#FFB84D">📋 模擬考卷<br><small>100 分小考卷（是非＋填充＋計算＋列式＋素養）</small></button><button class="btn ghost sm" data-m="x" style="margin-top:8px">取消</button></div>`;
   document.body.appendChild(m);
-  m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b && e.target !== m) return; m.remove(); if (!b || b.dataset.m === 'x') return; S.qmode = b.dataset.m; startKey(); };
+  m.onclick = e => {
+    const b = e.target.closest('[data-m]'); if (!b && e.target !== m) return; m.remove(); if (!b || b.dataset.m === 'x') return;
+    if (b.dataset.m === 'exam') { S.qmode = 'main'; return startQuiz({ mode: 'exam', qs: examQs(u[1]), title: `${VERSIONS[S.ver].name}版 第 ${i + 1} 關・${u[0]}・模擬考卷` }); }
+    S.qmode = b.dataset.m; startKey();
+  };
 }
 
 function numberInput(A, done, unit = '') {
@@ -2168,6 +2388,47 @@ function dragify(el, onDrop) {
     el.addEventListener('pointerup', up);
     el.addEventListener('lostpointercapture', off);
   });
+}
+/* 填充題：題目裡的空格直接點選，下方數字鍵輸入 */
+function qBody(q) {
+  if (q.kind !== 'fill') return zy(q.q);
+  return zy(String(q.q).replace(/⟦(\d+)⟧/g, '@@$1@@')).replace(/@@(\d+)@@/g, (m, n) => `<b class="blk" data-i="${n}"></b>`);
+}
+function fillInput(A, q, done) {
+  const n = q.a.length, vals = Array(n).fill(''); let cur = 0, submitted = false;
+  const blks = [...document.querySelectorAll('#stage .blk')];
+  A.innerHTML = `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].map(k => `<button data-k="${k}" class="${k === '✓' ? 'ok' : k === '⌫' ? 'del' : ''}">${k}</button>`).join('')}</div>`;
+  const upd = () => blks.forEach((b, k) => { b.textContent = vals[k] || '　'; b.classList.toggle('on', k === cur); });
+  blks.forEach((b, k) => b.onclick = () => { if (!submitted) { cur = k; upd(); } });
+  const press = k => {
+    if (submitted) return;
+    if (k === '⌫') { if (vals[cur]) vals[cur] = vals[cur].slice(0, -1); else if (cur > 0) cur--; }
+    else if (k === '✓') {
+      const e = vals.findIndex(v => v === '');
+      if (e >= 0) { cur = e; upd(); return toast('每一格都要填喔'); }
+      submitted = true; cleanupKey(); done(vals.every((v, j) => +v === +q.a[j])); return;
+    } else if (vals[cur].length < 4) { vals[cur] += k; }
+    upd();
+  };
+  A.querySelector('.pad').onclick = e => { const b = e.target.closest('button'); if (b) press(b.dataset.k); };
+  const key = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Tab') { e.preventDefault(); cur = (cur + 1) % n; upd(); } else if (e.key === 'Enter' && (!e.target.closest?.('button') || A.contains(e.target))) { e.preventDefault(); press('✓'); } };
+  document.addEventListener('keydown', key); const cleanupKey = () => document.removeEventListener('keydown', key);
+  const prev = cleanup; cleanup = () => { cleanupKey(); prev && prev(); };
+  upd();
+}
+/* 兩小題素養題：第 1 小題答對才出現第 2 小題 */
+function seqInput(A, q, done) {
+  A.innerHTML = '<div id="sqlog"></div><div id="sqstep" class="qtext" style="margin:6px 0"></div><div id="sqin"></div>';
+  const go = k => {
+    const st = q.steps[k]; $('#sqstep', A).innerHTML = zy(st.q); $('#sqin', A).innerHTML = '';
+    numberInput($('#sqin', A), v => {
+      if (v !== st.a) return done(false);
+      if (k + 1 >= q.steps.length) return done(true);
+      $('#sqlog', A).insertAdjacentHTML('beforeend', `<p class="muted" style="margin:2px 0">✔ ${zy(st.q)}　答：${st.a}${esc(st.unit || '')}</p>`);
+      go(k + 1);
+    }, st.unit || '');
+  };
+  go(0);
 }
 function orderInput(A, q, done) {
   const n = q.items.length; const slots = Array(n).fill(null);
@@ -2708,7 +2969,7 @@ async function hwEditor(h) {
   <div class="card"><h2>② 從題庫挑題</h2>
     <div class="g2"><select id="fV">${vopt}</select><select id="fU"><option value="">全部單元</option></select><select id="fC"><option value="">全部觀念</option></select>
     <select id="fL"><option value="">全部難度</option><option value="1">基礎</option><option value="2">中等</option><option value="3">挑戰</option></select>
-    <select id="fT"><option value="">全部題型</option><option value="input">填數字</option><option value="choice">選擇</option><option value="action">操作</option><option value="wp">應用題</option></select></div>
+    <select id="fT"><option value="">全部題型</option><option value="input">填數字</option><option value="choice">選擇</option><option value="action">操作</option><option value="fill">填空（考卷）</option><option value="seq">兩小題（素養）</option><option value="wp">應用題</option></select></div>
     <p class="muted" id="fInfo"></p>
     <div style="margin:6px 0"><button class="btn sm" id="fAdd">加入勾選的題目</button> <button class="btn ghost sm" id="fAll">全選目前篩選（前 100 題）</button> <button class="btn ghost sm" id="fNone">取消全選</button></div>
     <div id="fList" style="max-height:340px;overflow:auto"></div></div>
@@ -2812,7 +3073,7 @@ async function hwReportUI(id) {
   $('#vPrev').onclick = () => playLesson(sel.value, document.body, () => {}, { modal: true, doneText: '關閉預覽' });
 })();
 
-window.__test = { ansText, withSeed, bankQ, lessonId, LS, playLesson, Vid, Store, showPick, makeQuiz, levelQs, wpSet, genByGid, exprOk, hasWP, renderPile, openWeak, chooseLevel, tipsOf, GOAL, gensFor, VERSIONS, startQuiz, reward, startKart, openPiggy, S };
+window.__test = { ansText, withSeed, bankQ, lessonId, LS, playLesson, Vid, Store, showPick, makeQuiz, levelQs, wpSet, genByGid, exprOk, hasWP, renderPile, openWeak, chooseLevel, tipsOf, GOAL, gensFor, examQs, VERSIONS, startQuiz, reward, startKart, openPiggy, S };
 }
 </script>
 </body>
