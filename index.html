@@ -1174,14 +1174,16 @@ G.g1shape = [
   () => { const [e] = pick([['🎲', '正方體'], ['📦', '長方體'], ['🥫', '圓柱'], ['⚽', '球']]); const n = R(2, 6); const m = { '🎲': '正方體', '📦': '長方體', '🥫': '圓柱', '⚽': '球' }; return { q: `下面有幾個${m[e]}？`, art: emo(e, n), kind: 'input', a: n, hint: '數一數' }; },
   () => { const n = pick([['圓形', 0], ['三角形', 3], ['正方形', 4]]); return { q: `${n[0]}有幾條直直的邊？`, kind: 'input', a: n[1], hint: n[0] === '圓形' ? '圓形是彎彎的，沒有直直的邊' : '數一數' }; }
 ];
-G.g1pos = [
+G.g1ord = [
   () => { const n = R(3, 6), k = R(1, n), em = pick(['🐻', '🐰', '🐶']); const rows = Array.from({ length: n }, (_, i) => i === k - 1 ? '🐱' : em); return { q: '從上面數下來，🐱 住在第幾層？', art: `<div class="emo">${rows.join('<br>')}</div>`, kind: 'input', a: k, hint: '從最上面那一層開始數' }; },
   () => { const n = R(3, 6), k = R(1, n), em = pick(['🐻', '🐰', '🐶']); const rows = Array.from({ length: n }, (_, i) => i === k - 1 ? '🐱' : em); return { q: '從下面數上來，🐱 住在第幾層？', art: `<div class="emo">${rows.join('<br>')}</div>`, kind: 'input', a: n - k + 1, hint: '從最下面那一層開始數' }; },
   () => { const L = pick([['🐱', '🐶'], ['🐰', '🐻'], ['🐸', '🐥']]), left = Math.random() < .5; const a = left ? L[0] : L[1], b = left ? L[1] : L[0]; return { q: `${L[0]} 在 ${L[1]} 的哪一邊？`, art: `<div class="emo">${a}　${b}</div>`, kind: 'choice', a: left ? '左邊' : '右邊', c: ['左邊', '右邊'], hint: '面對面看，左手那一邊是左邊' }; },
   () => { const names = shuffle(['小明', '小美', '小華', '小安']).slice(0, 3); return { q: `排隊的順序是：${names[0]}、${names[1]}、${names[2]}（${names[0]}排最前面）。${names[1]}的後面是誰？`, kind: 'choice', a: names[2], c: shuffle(names.slice()), hint: '後面就是排在他之後的人' }; },
   () => { const names = shuffle(['小明', '小美', '小華', '小安']).slice(0, 3); return { q: `排隊的順序是：${names[0]}、${names[1]}、${names[2]}（${names[0]}排最前面）。${names[2]}排在第幾個？`, kind: 'input', a: 3, hint: '從最前面開始數' }; },
   () => { const n = R(5, 8), k = R(2, n - 1), em = pick(['🍎', '🐸', '🍓']); const arr = Array.from({ length: n }, (_, i) => i === k - 1 ? '⭐' : em); return { q: '從右邊數起，⭐ 是第幾個？', art: `<div class="emo">${arr.join('')}</div>`, kind: 'input', a: n - k + 1, hint: '從右邊第 1 個開始數' }; },
-  () => { const a = R(1, 4), b = R(5, 9); return { q: '下面哪一個說法是對的？', kind: 'choice', a: `第 ${a} 個在第 ${b} 個的前面`, c: [`第 ${a} 個在第 ${b} 個的前面`, `第 ${b} 個在第 ${a} 個的前面`], hint: '數字小的，排在比較前面' }; }
+  () => { const a = R(1, 4), b = R(5, 9); return { q: '下面哪一個說法是對的？', kind: 'choice', a: `第 ${a} 個在第 ${b} 個的前面`, c: [`第 ${a} 個在第 ${b} 個的前面`, `第 ${b} 個在第 ${a} 個的前面`], hint: '數字小的，排在比較前面' }; },
+  () => { const a = R(2, 9), b = R(1, a - 1); return { q: `🐶 有 ${a} 隻，🐱 有 ${b} 隻。🐶 比 🐱 多（　）隻`, art: emo('🐶', a) + emo('🐱', b), kind: 'input', a: a - b, hint: '把兩排一一對起來，多出來的就是多的', concept: '比多少：一個對一個，多出來的就是多的。' }; },
+  () => { const a = R(2, 9), b = R(1, 9); const [x, y] = pick([['🍎', '🍌'], ['⭐', '🌙']]); return { q: `${x} 有 ${a} 個，${y} 有 ${b} 個。哪一個比較多？`, art: emo(x, a) + emo(y, b), kind: 'choice', a: a > b ? x : a < b ? y : '一樣多', c: [x, y, '一樣多'], hint: '一個對一個，看誰有剩' }; }
 ];
 G.g1add = [
   () => { const a = R(1, 8), b = R(1, 10 - a); return { q: `<span class="num">${a} ＋ ${b} ＝ （　）</span>`, kind: 'input', a: a + b, hint: `從 ${a} 往後數 ${b} 個`, concept: '加法：把兩堆合起來，一共有多少。' }; },
@@ -1202,27 +1204,6 @@ G.g1sub = [
   () => { const a = R(1, 10); return { q: `<span class="num">${a} － ${a} ＝ （　）</span>`, kind: 'input', a: 0, hint: '全部拿完，就剩下 0' }; },
   () => { const a = R(1, 10); return { q: `<span class="num">${a} － 0 ＝ （　）</span>`, kind: 'input', a: a, hint: '什麼都沒拿走，還是一樣多' }; },
   () => { const a = R(2, 8), b = R(1, 4), c = R(1, 3); const t = a + b + c > 10 ? 10 : a + b + c; const A = Math.max(t, 4), B = R(1, 3), C = R(1, Math.max(1, A - B - 1)); return { q: `<span class="num">${A} － ${B} － ${C} ＝ （　）</span>`, kind: 'input', a: A - B - C, hint: `先算 ${A} － ${B} ＝ ${A - B}，再減 ${C}` }; }
-];
-G.g1num20 = [
-  () => { const n = R(11, 19); return { q: `${n} 是 1 個十和（　）個一`, kind: 'input', a: n - 10, hint: '十位的 1 是 1 個十，剩下的是個位', concept: '11 到 19：1 個十，再加上幾個一。例：16 ＝ 1 個十和 6 個一。' }; },
-  () => { const o = R(1, 9); return { q: `1 個十和 ${o} 個一，合起來是多少？`, kind: 'input', a: 10 + o, hint: `10 再加 ${o}` }; },
-  () => { const [e, nm, u] = pick(EM), n = R(11, 20); return { q: `數一數，有幾${u}${nm}？`, art: emo(e, n), kind: 'input', a: n, hint: '每 5 個一排，先數 10 個，再繼續數' }; },
-  () => { const n = R(11, 19); const t = R(0, 2); return { q: t === 0 ? `${n} 的後面一個數是多少？` : t === 1 ? `${n} 的前面一個數是多少？` : `${n - 1}、（　）、${n + 1}`, kind: 'input', a: t === 0 ? n + 1 : t === 1 ? n - 1 : n, hint: '前面少 1，後面多 1' }; },
-  () => { const a = R(10, 20), b = R(10, 20); return { q: `<span class="num">${a}　（　）　${b}</span><br>在（　）裡填入 ＞、＜ 或 ＝`, kind: 'choice', a: cmpSign(a, b), c: CMPC, hint: '先比十位，十位一樣再比個位' }; },
-  () => ordQ(uniq(4, 9, 20), '先比十位，十位一樣再比個位'),
-  () => { const o = R(0, 9); return { q: `<span class="num">10 ＋ ${o} ＝ （　）</span>`, kind: 'input', a: 10 + o, hint: '10 加幾，十位是 1，個位就是幾' }; },
-  () => { const n = R(12, 19); return { q: `${n} 裡面，十位的數字是幾？`, kind: 'input', a: 1, hint: '十位在左邊' }; },
-  () => { const n = R(11, 19); return { q: `${n} 裡面，個位的數字是幾？`, kind: 'input', a: n - 10, hint: '個位在右邊' }; }
-];
-G.g1add20 = [
-  () => { const t = 10, b = R(1, 8), a = R(11, 19 - b > 11 ? 19 - b : 11); const u = a % 10; return { q: `<span class="num">${a} ＋ ${b} ＝ （　）</span>`, kind: 'input', a: a + b, hint: `個位 ${u} 加 ${b}，十位的 1 不變`, concept: '個位和個位相加，十位的數字不變（沒有滿 10 的時候）。' }; },
-  () => { const a = R(6, 9), b = R(2, 9); return { q: `<span class="num">${a} ＋ ${b} ＝ （　）</span>`, kind: 'input', a: a + b, hint: `先湊 10：${a} 再加 ${10 - a} 是 10，${b} 拆成 ${10 - a} 和 ${b - (10 - a)}`, concept: '湊十法：先把一個數湊成 10，再加剩下的。例：9 ＋ 5，9 ＋ 1 ＝ 10，10 ＋ 4 ＝ 14。' }; },
-  () => { const a = R(12, 18), b = R(a % 10 + 1, 9); return { q: `<span class="num">${a} － ${b} ＝ （　）</span>`, kind: 'input', a: a - b, hint: `${a} 先減個位 ${a % 10} 變 10，再減 ${b - a % 10}`, concept: '退位減法：先把十位拆成 10 再減。例：14 － 6，14 － 4 ＝ 10，10 － 2 ＝ 8。' }; },
-  () => { const a = R(11, 19), b = R(1, a % 10); return { q: `<span class="num">${a} － ${b} ＝ （　）</span>`, kind: 'input', a: a - b, hint: `個位 ${a % 10} 減 ${b}，十位不變` }; },
-  () => { const a = R(6, 9), b = R(11 - a, 9), s = a + b, t = 10 - a; return { q: `<span class="num">${a} ＋ ${b}</span>：先把 ${b} 分成 ${t} 和 ${b - t}，${a} ＋ ${t} ＝ 10，10 ＋ ${b - t} ＝ （　）`, kind: 'input', a: s, hint: '湊成 10 以後再加' }; },
-  () => { const a = R(3, 7), b = R(3, 7), c = R(1, 20 - a - b > 1 ? Math.min(6, 20 - a - b) : 1); return { q: `<span class="num">${a} ＋ ${b} ＋ ${c} ＝ （　）</span>`, kind: 'input', a: a + b + c, hint: `先算 ${a} ＋ ${b}，再加 ${c}` }; },
-  () => { const a = R(11, 18), b = R(1, 9), c = R(11, 20); return { q: `<span class="num">${a} ＋ ${b > 20 - a ? 20 - a : b}　（　）　${c}</span><br>先算，再填入 ＞、＜ 或 ＝`, kind: 'choice', a: cmpSign(a + (b > 20 - a ? 20 - a : b), c), c: CMPC, hint: '先算出左邊的答案' }; },
-  () => { const a = R(11, 20), b = R(1, 9), c = a + b > 20 ? null : a + b; const A = c ? a : 12, B = c ? b : 5; return { q: `<span class="num">${A} ＋ （　） ＝ ${A + B}</span>`, kind: 'input', a: B, hint: `${A + B} 比 ${A} 多多少？` }; }
 ];
 
 /* ===== 一年級：考卷風格題 ===== */
@@ -1268,14 +1249,17 @@ X1.g1shape = [
   () => { const a = R(2, 5), b = R(2, 5), c = R(1, 3); return SQ(`積木盒裡有 ${a} 個球、${b} 個正方體、${c} 個圓柱。`, [{ q: '(1) 會滾動的（球和圓柱）一共有幾個？', a: a + c, unit: '個' }, { q: `(2) 全部的積木一共有幾個？`, a: a + b + c, unit: '個' }], { hint: '會滾動的有球和圓柱', concept: '球、圓柱有彎彎的面，會滾動。' }); },
   () => tfx('長方形有 3 條邊。', false, '數數看，長方形有幾條邊', '長方形有 4 條邊、4 個角。')
 ];
-X1.g1pos = [
+X1.g1ord = [
   () => { const n = R(4, 8), k = R(2, n - 1); return FQ(`有 ${n} 個人排隊，小花排第 ${k} 個，她的前面有 ⟦0⟧ 個人，後面有 ⟦1⟧ 個人。`, [k - 1, n - k], { hint: '前面：第幾個少 1；後面：全部減第幾個', concept: '排隊：前面人數＝第幾個－1；後面人數＝全部－第幾個。', lv: 2 }); },
   () => { const n = R(3, 6), k = R(1, n), em = pick(['🐻', '🐰', '🐶']); const rows = Array.from({ length: n }, (_, i) => i === k - 1 ? '🐱' : em); return FQ(`🐱 從上面數是第 ⟦0⟧ 層，從下面數是第 ⟦1⟧ 層。`, [k, n - k + 1], { art: `<div class="emo">${rows.join('<br>')}</div>`, hint: '一次從上面數，一次從下面數', lv: 2 }); },
   () => tfx('面對面時，我的左手那一邊是左邊。', true, '', '左邊是左手那一邊，右邊是右手那一邊。'),
   () => { const a = R(1, 4), b = R(5, 9); return tfx(`第 ${a} 個在第 ${b} 個的前面。`, true, '', '數字小的排比較前面。'); },
   () => { const n = R(5, 9), k = R(2, n - 1); const arr = Array.from({ length: n }, (_, i) => i === k - 1 ? '⭐' : '🍎'); return FQ(`⭐ 從左邊數是第 ⟦0⟧ 個，從右邊數是第 ⟦1⟧ 個。`, [k, n - k + 1], { art: `<div class="emo">${arr.join('')}</div>`, hint: '左邊一次、右邊一次', lv: 2 }); },
   () => { const L = pick([['🐱', '🐶'], ['🐰', '🐻']]); return { q: `${L[0]} 在 ${L[1]} 的右邊嗎？`, art: `<div class="emo">${L[1]}　${L[0]}</div>`, kind: 'choice', a: '對', c: ['對', '錯'], hint: '看誰在右手那一邊', sec: 'tf', lv: 1 }; },
-  () => { const names = shuffle(['小明', '小美', '小華', '小安']).slice(0, 3); return { q: `排隊順序：${names[0]}、${names[1]}、${names[2]}（${names[0]}最前面）。${names[1]}排第幾個？`, kind: 'input', a: 2, hint: '從最前面數', sec: 'calc', lv: 1 }; }
+  () => { const names = shuffle(['小明', '小美', '小華', '小安']).slice(0, 3); return { q: `排隊順序：${names[0]}、${names[1]}、${names[2]}（${names[0]}最前面）。${names[1]}排第幾個？`, kind: 'input', a: 2, hint: '從最前面數', sec: 'calc', lv: 1 }; },
+  () => { const a = R(3, 9), b = R(1, a - 1); return FQ(`🐶 有 ${a} 隻，🐱 有 ${b} 隻，🐶 比 🐱 多 ⟦0⟧ 隻。`, [a - b], { art: emo('🐶', a) + emo('🐱', b), hint: '一個對一個，多出來的就是多的', concept: '比多少：一個對一個，多出來的就是多的。' }); },
+  () => { const a = R(5, 9), b = R(1, 4); return tfx(`${a} 比 ${b} 多。`, true, '', '數字大的比較多。'); },
+  () => { const [n1, n2] = pn(2), a = R(5, 9), b = R(1, 4); return W({ q: `${n1}有 ${a} 顆糖，${n2}有 ${b} 顆糖，${n1}比${n2}多幾顆？`, tokens: [a, '－', b], a: a - b, unit: '顆', sec: 'eq', lv: 2 }); }
 ];
 X1.g1add = [
   () => { const a = R(1, 8), b = R(1, 10 - a); return FQ(`<span class="num">${a} ＋ ${b} ＝ ⟦0⟧</span>`, [a + b], { hint: `從 ${a} 往後數 ${b}`, sec: 'fill' }); },
@@ -1299,25 +1283,53 @@ X1.g1sub = [
   () => { const [n1] = pn(1), a = R(6, 10), b = R(2, 4), c = R(1, 3 > a - b ? a - b : 3); return SQ(`${n1}有 ${a} 顆糖，先吃了 ${b} 顆，又吃了 ${c} 顆。`, [{ q: `(1) 先吃完 ${b} 顆以後，還剩幾顆？`, a: a - b, unit: '顆' }, { q: '(2) 又吃了以後，現在還剩幾顆？', a: a - b - c, unit: '顆' }], { hint: '一步一步減', concept: '連續減：先減第一次，再從剩下的減第二次。' }); },
   () => { const a = R(3, 10), b = R(1, a - 1), c = R(0, 9); return { q: `<span class="num">${a} － ${b}　（　）　${c}</span><br>先算，再填入 ＞、＜ 或 ＝`, kind: 'choice', a: cmpSign(a - b, c), c: CMPC, hint: '先算左邊', sec: 'fill', lv: 1 }; }
 ];
-X1.g1num20 = [
-  () => { const n = R(11, 19); return FQ(`${n} 是 ⟦0⟧ 個十和 ⟦1⟧ 個一。`, [1, n - 10], { hint: '十位是 1，個位是幾就是幾個一', concept: '11 到 19 都是 1 個十和幾個一。' }); },
-  () => { const o = R(1, 9); return FQ(`1 個十和 ${o} 個一合起來是 ⟦0⟧。`, [10 + o], { hint: '10 再加 ' + o }); },
-  () => { const s = R(10, 14), up = Math.random() < .5; const seq = Array.from({ length: 6 }, (_, k) => up ? s + k : s + 5 - k); const b = uniq(2, 1, 4).sort((x, y) => x - y); let k = 0; return FQ(`按照順序填數字：<br><span class="num">${seq.map((v, i) => b.includes(i) ? `⟦${k++}⟧` : v).join('、')}</span>`, b.map(i => seq[i]), { hint: up ? '一個比一個大 1' : '一個比一個小 1' }); },
-  () => { const a = R(10, 20), b = R(10, 20); return { q: `<span class="num">${a}　（　）　${b}</span><br>在（　）裡填入 ＞、＜ 或 ＝`, kind: 'choice', a: cmpSign(a, b), c: CMPC, hint: '先比十位，再比個位', sec: 'fill', lv: 1 }; },
-  () => { const n = R(11, 19); return tfx(`${n} 比 10 大 ${n - 10}。`, true, '', n + ' 是 10 再多 ' + (n - 10) + '。'); },
-  () => { const n = R(12, 19); return tfx(`${n} 的十位是 ${n - 10}。`, false, '十位在左邊', '十位是左邊的數字。'); },
-  () => { const [e, nm, u] = pick(EM), n = R(12, 19), t = R(3, 8); return SQ(`${nm}有 ${n} ${u}。`, [{ q: `(1) ${n} 裡面有 1 個十，剩下幾${u}？`, a: n - 10, unit: u }, { q: `(2) 又多拿 ${t} ${u}，一共有幾${u}？`, a: n + t > 20 ? n + 1 : n + t, unit: u }].map((s, i) => i === 1 && n + t > 20 ? { q: '(2) 又多拿 1 ' + u + '，一共有幾' + u + '？', a: n + 1, unit: u } : s), { hint: '1 個十是 10', concept: '兩小題要連著想。' }); },
-  () => { const a = R(10, 20); return { q: `<span class="num">${a} 的前面是（　）</span>`, kind: 'input', a: a - 1, hint: '前面少 1', sec: 'calc', lv: 1 }; }
+G.g1num30 = [
+  () => { const n = R(11, 29); return { q: `${n} 裡面有（　）個十`, kind: 'input', a: Math.floor(n / 10), hint: '十位的數字是幾，就有幾個十', concept: '30 以內的數：十位是幾，就有幾個十；個位是幾，就有幾個一。例：26 ＝ 2 個十和 6 個一。' }; },
+  () => { const t = R(1, 2), o = R(1, 9); return { q: `${t * 10 + o} 是 ${t} 個十和（　）個一`, kind: 'input', a: o, hint: '個位的數字是幾，就有幾個一' }; },
+  () => { const t = R(1, 2), o = R(1, 9); return { q: `${t} 個十和 ${o} 個一，合起來是多少？`, kind: 'input', a: t * 10 + o, hint: `${t * 10} 再加 ${o}` }; },
+  () => { const [e, nm, u] = pick(EM), n = R(11, 30); return { q: `數一數，有幾${u}${nm}？`, art: emo(e, n), kind: 'input', a: n, hint: '每 10 個圈起來，再數剩下的' }; },
+  () => { const n = R(12, 28), t = R(0, 2); return { q: t === 0 ? `${n} 的後面一個數是多少？` : t === 1 ? `${n} 的前面一個數是多少？` : `${n - 1}、（　）、${n + 1}`, kind: 'input', a: t === 0 ? n + 1 : t === 1 ? n - 1 : n, hint: '後面多 1，前面少 1' }; },
+  () => { const a = R(10, 30), b = R(10, 30); return { q: `<span class="num">${a}　（　）　${b}</span><br>在（　）裡填入 ＞、＜ 或 ＝`, kind: 'choice', a: cmpSign(a, b), c: CMPC, hint: '先比十位，十位一樣再比個位' }; },
+  () => ordQ(uniq(4, 10, 30), '先比十位，十位一樣再比個位'),
+  () => { const t = R(1, 2) * 10, o = R(1, 9); return { q: `<span class="num">${t} ＋ ${o} ＝ （　）</span>`, kind: 'input', a: t + o, hint: '整十再加幾，個位就是幾' }; },
+  () => { const s = pick([2, 5]), seq = [0, 1, 2, 3].map(i => s + i * s); return { q: `${s} 個 ${s} 個數：<span class="num">${seq.join('、')}、（　）</span>`, kind: 'input', a: s * 5, hint: `每次多 ${s}` }; }
 ];
-X1.g1add20 = [
-  () => { const a = R(6, 9), b = R(11 - a, 9); return FQ(`<span class="num">${a} ＋ ${b}</span>：${a} 加 ⟦0⟧ 是 10，剩下 ⟦1⟧，10 ＋ ⟦2⟧ ＝ ⟦3⟧。`, [10 - a, b - (10 - a), b - (10 - a), a + b], { hint: '先湊成 10', concept: '湊十法：先把一個數湊成 10，再加剩下的。' }); },
-  () => { const a = R(11, 19 - 1), b = R(1, 19 - a); const u = a % 10; const bb = Math.min(b, 9 - u); const B = bb < 1 ? 1 : bb; return { q: `<span class="num">${a} ＋ ${B} ＝ （　）</span>`, kind: 'input', a: a + B, hint: '個位加個位', sec: 'calc', lv: 1 }; },
-  () => { const a = R(6, 9), b = R(2, 9); return { q: `<span class="num">${a} ＋ ${b} ＝ （　）</span>`, kind: 'input', a: a + b, hint: '用湊十法', sec: 'calc', lv: 2 }; },
-  () => { const a = R(12, 18), b = R(a % 10 + 1, 9); return { q: `<span class="num">${a} － ${b} ＝ （　）</span>`, kind: 'input', a: a - b, hint: '先減個位，再減剩下的', sec: 'calc', lv: 2 }; },
-  () => { const [n1] = pn(1), a = R(8, 9), b = R(4, 9); return W({ q: `${n1}有 ${a} 顆糖，哥哥又給他 ${b} 顆，現在有幾顆糖？`, tokens: [a, '＋', b], a: a + b, unit: '顆', sec: 'eq', lv: 2 }); },
-  () => { const [n1] = pn(1), a = R(12, 18), b = R(a % 10 + 1, 9); return W({ q: `${n1}有 ${a} 個氣球，飛走 ${b} 個，還剩幾個？`, tokens: [a, '－', b], a: a - b, unit: '個', sec: 'eq', lv: 2 }); },
-  () => { const a = R(6, 9), b = R(11 - a, 9), t = Math.random() < .5; return tfx(`${a} ＋ ${b} ＝ ${t ? a + b : a + b - 1}。`, t, '用湊十法算算看', '湊十法：先湊 10 再加。', 2); },
-  () => { const [n1] = pn(1), a = R(7, 9), b = R(4, 8), c = R(3, 9); return SQ(`${n1}原來有 ${a} 顆彈珠，撿到 ${b} 顆。`, [{ q: '(1) 現在有幾顆彈珠？', a: a + b, unit: '顆' }, { q: `(2) 送給弟弟 ${c} 顆以後，還剩幾顆？`, a: a + b - c > 0 ? a + b - c : 0, unit: '顆' }].map((s, i) => i === 1 && a + b - c < 0 ? { q: '(2) 送給弟弟 3 顆以後，還剩幾顆？', a: a + b - 3, unit: '顆' } : s), { hint: '先算現在有幾顆，再減', concept: '連續問題：用第 (1) 題的答案做第 (2) 題。' }); }
+X1.g1num30 = [
+  () => { const t = R(1, 2), o = R(1, 9); return FQ(`${t * 10 + o} 是 ⟦0⟧ 個十和 ⟦1⟧ 個一。`, [t, o], { hint: '十位是幾就有幾個十，個位是幾就有幾個一', concept: '30 以內的數：十位是幾，就有幾個十。' }); },
+  () => { const t = R(1, 2), o = R(1, 9); return FQ(`${t} 個十和 ${o} 個一合起來是 ⟦0⟧。`, [t * 10 + o], { hint: `${t * 10} 再加 ${o}` }); },
+  () => { const s = R(18, 24), up = Math.random() < .5; const seq = Array.from({ length: 6 }, (_, k) => up ? s + k : s + 5 - k); const b = uniq(2, 1, 4).sort((x, y) => x - y); let k = 0; return FQ(`按照順序填數字：<br><span class="num">${seq.map((v, i) => b.includes(i) ? `⟦${k++}⟧` : v).join('、')}</span>`, b.map(i => seq[i]), { hint: up ? '一個比一個大 1' : '一個比一個小 1' }); },
+  () => { const a = R(10, 30), b = R(10, 30); return { q: `<span class="num">${a}　（　）　${b}</span><br>在（　）裡填入 ＞、＜ 或 ＝`, kind: 'choice', a: cmpSign(a, b), c: CMPC, hint: '先比十位，再比個位', sec: 'fill', lv: 1 }; },
+  () => { const t = R(1, 2), o = R(1, 9); return tfx(`${t * 10 + o} 的十位是 ${t}。`, true, '十位在左邊', '十位是左邊的數字。'); },
+  () => { const n = R(21, 29); return tfx(`${n} 比 20 大 ${n - 20}。`, true, '', `${n} 是 20 再多 ${n - 20}。`); },
+  () => { const n = R(23, 29); return tfx(`${n} 的個位是 ${Math.floor(n / 10)}。`, false, '個位在右邊', '個位是右邊的數字。'); },
+  () => { const [e, nm, u] = pick(EM), n = R(21, 29), t = R(1, 30 - n); return SQ(`${nm}有 ${n} ${u}。`, [{ q: `(1) ${n} 裡面有 2 個十，剩下幾${u}？`, a: n - 20, unit: u }, { q: `(2) 又多拿 ${t} ${u}，一共有幾${u}？`, a: n + t, unit: u }], { hint: '先看個位，再往後數', lv: 3 }); },
+  () => { const a = R(11, 29); return { q: `<span class="num">${a} 的前面是（　）</span>`, kind: 'input', a: a - 1, hint: '前面少 1', sec: 'calc', lv: 1 }; },
+  () => { const t = R(1, 2) * 10, o = R(1, 9); return { q: `<span class="num">${t} ＋ ${o} ＝（　）</span>`, kind: 'input', a: t + o, hint: '整十加幾', sec: 'calc', lv: 1 }; },
+  () => { const [n1] = pn(1), [, nm, u] = pick(EM), a = R(10, 20), b = R(1, 9); return W({ q: `${n1}有 ${a} ${u}${nm}，又拿到 ${b} ${u}，現在有幾${u}${nm}？`, tokens: [a, '＋', b], a: a + b, unit: u, sec: 'eq', lv: 2 }); }
+];
+G.g1clk = [
+  () => { const h = R(1, 12), o = new Set([h]); while (o.size < 3) o.add(R(1, 12)); return { q: '現在是幾點鐘？', art: svgClock(h, 0), kind: 'choice', a: `${h} 點鐘`, c: shuffle([...o].map(x => `${x} 點鐘`)), hint: '長針指著 12，短針指著幾，就是幾點鐘', concept: '整點：長針指著 12，短針指的數字就是幾點鐘。' }; },
+  () => { const h = R(1, 11), o = new Set([h]); while (o.size < 3) o.add(R(1, 11)); return { q: '現在是幾點半？', art: svgClock(h, 30), kind: 'choice', a: `${h} 點半`, c: shuffle([...o].map(x => `${x} 點半`)), hint: '長針指著 6，短針在兩個數字中間，看前面那一個', concept: '半點：長針指著 6，短針在兩個數字的中間，說「幾點半」。' }; },
+  () => { const h = R(1, 12); return { q: `短針指著 ${h}，長針指著 12，現在是（　）點鐘`, kind: 'input', a: h, hint: '長針指著 12 就是整點' }; },
+  () => ({ q: '幾點鐘的時候，長針指著數字（　）', kind: 'input', a: 12, hint: '整點的時候，長針在最上面', concept: '整點時，長針指著 12。' }),
+  () => ({ q: '幾點半的時候，長針指著數字（　）', kind: 'input', a: 6, hint: '半點的時候，長針在最下面', concept: '半點時，長針指著 6。' }),
+  () => { const h = R(1, 11); return { q: `${h} 點鐘再過 1 小時是幾點鐘？`, kind: 'input', a: h + 1, hint: '長針走 1 圈是 1 小時，短針走到下一個數字', concept: '長針走一圈是 1 小時，短針會走到下一個數字。' }; },
+  () => { const p = pick([['起床', '吃早餐'], ['吃午餐', '睡午覺'], ['放學', '寫功課'], ['刷牙', '睡覺']]); return { q: `先${p[0]}，再${p[1]}。哪一件事比較晚做？`, kind: 'choice', a: p[1], c: shuffle([p[0], p[1]]), hint: '先做的比較早，後做的比較晚', concept: '事情有先後：先做的比較早，後做的比較晚。' }; },
+  () => { const p = pick([['眨一下眼睛', '看一場電影'], ['拍一下手', '寫一頁習作'], ['打一個哈欠', '睡一個晚上']]); return { q: `${p[0]}和${p[1]}，哪一件事花的時間比較長？`, kind: 'choice', a: p[1], c: shuffle([p[0], p[1]]), hint: '想一想，哪一件事要比較久', concept: '時間有長有短，要比較久的，時間比較長。' }; },
+  () => { const a = R(1, 5), b = a + R(2, 5); return { q: `同一個早上，${a} 點鐘和 ${b} 點鐘，哪一個比較晚？`, kind: 'choice', a: `${b} 點鐘`, c: shuffle([`${a} 點鐘`, `${b} 點鐘`]), hint: '數字大的時間比較晚' }; }
+];
+X1.g1clk = [
+  () => { const h = R(1, 12); return FQ(`短針指著 ${h}，長針指著 12，現在是 ⟦0⟧ 點鐘。`, [h], { art: svgClock(h, 0), hint: '長針指著 12，短針指的數字就是幾點鐘', concept: '整點：長針指著 12。' }); },
+  () => { const h = R(1, 11); return FQ(`長針指著 ⟦0⟧，短針在 ${h} 和 ${h + 1} 中間，是 ${h} 點半。`, [6], { art: svgClock(h, 30), hint: '半點的時候，長針指著 6', concept: '半點：長針指著 6。' }); },
+  () => tfx('長針指著 12 的時候，是整點。', true, '', '整點時，長針指著 12。'),
+  () => tfx('長針指著 6 的時候，是幾點半。', true, '', '半點時，長針指著 6。'),
+  () => { const h = R(1, 9); return tfx(`${h} 點鐘再過 1 小時，是 ${h + 2} 點鐘。`, false, '1 小時要加 1', '過 1 小時，短針走到下一個數字。'); },
+  () => { const h = R(1, 11), o = new Set([h]); while (o.size < 3) o.add(R(1, 11)); return { q: '現在是幾點半？', art: svgClock(h, 30), kind: 'choice', a: `${h} 點半`, c: shuffle([...o].map(x => `${x} 點半`)), hint: '長針在 6，短針看前面那個數字', sec: 'fill', lv: 1 }; },
+  () => { const h = R(1, 11); return { q: `<span class="num">${h} 點鐘 ＋ 1 小時 ＝（　）點鐘</span>`, kind: 'input', a: h + 1, hint: '過 1 小時，加 1', sec: 'calc', lv: 1 }; },
+  () => { const h = R(1, 10); return { q: `<span class="num">${h + 1} 點鐘 － 1 小時 ＝（　）點鐘</span>`, kind: 'input', a: h, hint: '早 1 小時，減 1', sec: 'calc', lv: 2 }; },
+  () => { const [n1] = pn(1), h = R(6, 9); return W({ q: `${n1} ${h} 點鐘起床，過 1 小時後吃早餐，吃早餐時是幾點鐘？`, tokens: [h, '＋', 1], a: h + 1, unit: '點鐘', sec: 'eq', lv: 2 }); },
+  () => { const h = R(1, 9); return W({ q: `數學課 ${h} 點鐘開始，上了 1 小時，下課時是幾點鐘？`, tokens: [h, '＋', 1], a: h + 1, unit: '點鐘', sec: 'eq', lv: 2 }); },
+  () => { const [n1] = pn(1), h = R(1, 8); return SQ(`${n1} ${h} 點鐘開始寫功課。`, [{ q: '(1) 寫 1 小時後是幾點鐘？', a: h + 1, unit: '點鐘' }, { q: '(2) 再過 1 小時是幾點鐘？', a: h + 2, unit: '點鐘' }], { hint: '每過 1 小時，加 1', lv: 3 }); }
 ];
 
 /* ===== 三年級（上）：題目生成器 ===== */
@@ -1374,26 +1386,33 @@ G.g3div = [
   () => { const k = R(3, 9), r = R(1, k - 1), q = R(2, 8); return { q: `${k * q + r} 顆糖，每 ${k} 顆裝一袋，裝滿的袋子有幾袋？`, kind: 'input', a: q, hint: `${k * q + r} ÷ ${k}，只看商`, concept: '裝袋：只算裝滿的袋數，剩下的不夠裝一袋。' }; }
 ];
 G.g3len = [
-  () => { const m = R(2, 9); return { q: `${m} 公尺 ＝（　）公分`, kind: 'input', a: m * 100, hint: '1 公尺 ＝ 100 公分', concept: '1 公尺 ＝ 100 公分；1 公里 ＝ 1000 公尺；1 公分 ＝ 10 公釐。' }; },
-  () => { const k = R(2, 9); return { q: `${k} 公里 ＝（　）公尺`, kind: 'input', a: k * 1000, hint: '1 公里 ＝ 1000 公尺' }; },
-  () => { const c = R(2, 9); return { q: `${c} 公分 ＝（　）公釐`, kind: 'input', a: c * 10, hint: '1 公分 ＝ 10 公釐' }; },
-  () => { const m = R(2, 9); return { q: `${m * 100} 公分 ＝（　）公尺`, kind: 'input', a: m, hint: '100 公分是 1 公尺' }; },
-  () => { const m = R(1, 9), c = R(10, 90); return { q: `${m} 公尺 ${c} 公分 ＝（　）公分`, kind: 'input', a: m * 100 + c, hint: `${m} 公尺是 ${m * 100} 公分，再加 ${c} 公分` }; },
-  () => { const k = R(1, 9), m = R(100, 900); return { q: `${k} 公里 ${m} 公尺 ＝（　）公尺`, kind: 'input', a: k * 1000 + m, hint: `${k} 公里是 ${k * 1000} 公尺` }; },
-  () => { const o = pick([['教室的長度', '公尺', ['公分', '公尺', '公里']], ['鉛筆的長度', '公分', ['公分', '公尺', '公里']], ['從臺北到臺中的距離', '公里', ['公分', '公尺', '公里']], ['鉛筆芯的粗細', '公釐', ['公釐', '公尺', '公里']], ['操場跑道一圈', '公尺', ['公分', '公尺', '公里']]]); return { q: `${o[0]}，用哪一個單位比較適合？`, kind: 'choice', a: o[1], c: shuffle(o[2].slice()), hint: '想一想它大約有多長', concept: '公釐量很短的東西，公分量小東西，公尺量房間和操場，公里量很遠的路。' }; },
-  () => { const a = R(2, 9), b = R(2, 9); const t = Math.random() < .5; return { q: t ? `<span class="num">${a} 公里　（　）　${a * 1000} 公尺</span><br>填入 ＞、＜ 或 ＝` : `<span class="num">${a} 公尺　（　）　${a * 10 + b} 公分</span><br>填入 ＞、＜ 或 ＝`, kind: 'choice', a: t ? '＝' : cmpSign(a * 100, a * 10 + b), c: CMPC, hint: '先換成一樣的單位' }; },
-  () => { const a = R(1, 5), b = R(20, 80), c = R(1, 4), d = R(10, 90); return { q: `${a} 公尺 ${b} 公分 ＋ ${c} 公尺 ${d} 公分，一共是幾公分？`, kind: 'input', a: (a + c) * 100 + b + d, hint: '先把公尺換成公分，再加起來' }; }
+  () => { const c = R(2, 9); return { q: `${c} 公分 ＝（　）公釐`, kind: 'input', a: c * 10, hint: '1 公分 ＝ 10 公釐', concept: '1 公分 ＝ 10 公釐（毫米）；1 公尺 ＝ 100 公分。' }; },
+  () => { const c = R(2, 9); return { q: `${c * 10} 公釐 ＝（　）公分`, kind: 'input', a: c, hint: '10 公釐是 1 公分' }; },
+  () => { const c = R(1, 9), m = R(1, 9); return { q: `${c} 公分 ${m} 公釐 ＝（　）公釐`, kind: 'input', a: c * 10 + m, hint: `${c} 公分是 ${c * 10} 公釐，再加 ${m} 公釐` }; },
+  () => { const c = R(1, 9), m = R(1, 9); return { q: `${c * 10 + m} 公釐 ＝ ${c} 公分（　）公釐`, kind: 'input', a: m, hint: `${c} 公分是 ${c * 10} 公釐` }; },
+  () => { const o = pick([['鉛筆芯的粗細', '公釐'], ['教室的長度', '公尺'], ['原子筆的長度', '公分'], ['一元硬幣的厚度', '公釐'], ['操場跑道一圈', '公尺'], ['橡皮擦的長度', '公分']]); return { q: `${o[0]}，用哪一個單位比較適合？`, kind: 'choice', a: o[1], c: ['公分', '公尺', '公釐'], hint: '想一想，它大約有多長', concept: '很短的用公釐，一般物品用公分，比較長的用公尺。' }; },
+  () => { const a = R(2, 9), b = R(1, 9), t = Math.random() < .5; return { q: t ? `<span class="num">${a} 公分　（　）　${a * 10} 公釐</span><br>填入 ＞、＜ 或 ＝` : `<span class="num">${a} 公分　（　）　${a * 10 + b} 公釐</span><br>填入 ＞、＜ 或 ＝`, kind: 'choice', a: t ? '＝' : '＜', c: CMPC, hint: '先換成一樣的單位再比' }; },
+  () => { const a = R(1, 5), b = R(1, 4), c = R(1, 5), d = R(1, 5); return { q: `${a} 公分 ${b} 公釐 ＋ ${c} 公分 ${d} 公釐 ＝（　）公釐`, kind: 'input', a: (a + c) * 10 + b + d, hint: '先換成公釐再加' }; },
+  () => { const m = R(1, 5); return { q: `${m} 公尺 ＝（　）公分`, kind: 'input', a: m * 100, hint: '1 公尺 ＝ 100 公分' }; },
+  () => { const a = R(5, 9), b = R(1, 4), c = R(1, 4), d = R(1, 4); return { q: `${a} 公分 ${b + 4} 公釐 － ${c} 公分 ${d} 公釐 ＝（　）公釐`, kind: 'input', a: a * 10 + b + 4 - c * 10 - d, hint: '先換成公釐再減' }; }
 ];
-G.g3time = [
-  () => ({ q: '1 分鐘 ＝（　）秒', kind: 'input', a: 60, hint: '分針走 1 圈是 60 分鐘，秒針走 1 圈是 60 秒', concept: '1 小時 ＝ 60 分鐘；1 分鐘 ＝ 60 秒。' }),
-  () => { const m = R(1, 5), s = R(5, 55); return { q: `${m} 分 ${s} 秒 ＝（　）秒`, kind: 'input', a: m * 60 + s, hint: `${m} 分是 ${m * 60} 秒，再加 ${s} 秒` }; },
-  () => { const m = R(1, 5), s = R(1, 11) * 5; return { q: `${m * 60 + s} 秒 ＝ ${m} 分（　）秒`, kind: 'input', a: s, hint: `${m * 60 + s} 秒 先拿掉 ${m * 60} 秒` }; },
-  () => { const h = R(1, 5), m = R(5, 55); return { q: `${h} 小時 ${m} 分鐘 ＝（　）分鐘`, kind: 'input', a: h * 60 + m, hint: `${h} 小時是 ${h * 60} 分鐘` }; },
-  () => { const h = R(6, 10), m1 = R(0, 40), d = R(10, 50); const t2 = m1 + d; const hh = h + Math.floor(t2 / 60), mm = t2 % 60; return { q: `從 ${h} 時 ${m1} 分到 ${hh} 時 ${mm} 分，經過了幾分鐘？`, kind: 'input', a: d, hint: '分針走了幾分鐘', concept: '時間量：結束時刻 － 開始時刻。' }; },
-  () => { const o = pick([['刷牙', '分鐘', ['秒', '分鐘', '小時']], ['看一場電影', '小時', ['秒', '分鐘', '小時']], ['眨一下眼睛', '秒', ['秒', '分鐘', '小時']], ['睡一個晚上', '小時', ['秒', '分鐘', '小時']], ['跑 50 公尺', '秒', ['秒', '分鐘', '小時']]]); return { q: `${o[0]}大約要多久？選哪一個單位比較適合？`, kind: 'choice', a: o[1], c: shuffle(o[2].slice()), hint: '想一想大約花多久' }; },
-  () => { const h = R(1, 11), m = pick([5, 10, 15, 20, 25, 35, 40, 45, 50, 55]); const s = new Set([CLK(h, m)]); while (s.size < 3) s.add(CLK(R(1, 12), pick([0, 5, 10, 15, 20, 30, 40, 45]))); return { q: '現在是幾時幾分？', art: svgClock(h, m), kind: 'choice', a: CLK(h, m), c: shuffle([...s]), hint: '短針指時，長針指分' }; },
-  () => { const a = R(1, 4), b = R(10, 50), c = R(1, 3), d = R(10, 9 + 40); return { q: `${a} 分 ${b} 秒 ＋ ${c} 分 ${Math.min(d, 55)} 秒，一共是幾秒？`, kind: 'input', a: (a + c) * 60 + b + Math.min(d, 55), hint: '都換成秒再加' }; },
-  () => { const m = R(2, 9); return { q: `<span class="num">${m} 分鐘　（　）　${m * 60} 秒</span><br>填入 ＞、＜ 或 ＝`, kind: 'choice', a: '＝', c: CMPC, hint: '1 分鐘是 60 秒' }; }
+function svgAngle(deg, lab = '') {
+  const cx = 60, cy = 92, r = 52, rad = deg * Math.PI / 180, x2 = cx + r * Math.cos(rad), y2 = cy - r * Math.sin(rad), ar = 26, ax = cx + ar * Math.cos(rad), ay = cy - ar * Math.sin(rad);
+  const mark = deg === 90 ? `<path d="M ${cx + 16} ${cy} L ${cx + 16} ${cy - 16} L ${cx} ${cy - 16}" fill="none" stroke="#FF6FA5" stroke-width="4"/>` : `<path d="M ${cx + ar} ${cy} A ${ar} ${ar} 0 0 0 ${ax} ${ay}" fill="none" stroke="#FF6FA5" stroke-width="4"/>`;
+  return `<svg viewBox="0 0 120 112" width="150"><line x1="${cx}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#4A2C3F" stroke-width="5" stroke-linecap="round"/><line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#4A2C3F" stroke-width="5" stroke-linecap="round"/>${mark}${lab ? `<text x="60" y="110" font-size="14" text-anchor="middle" fill="#4A2C3F">${lab}</text>` : ''}</svg>`;
+}
+const ANGN = d => d === 90 ? '直角' : d < 90 ? '銳角' : '鈍角';
+G.g3ang = [
+  () => { const d = pick([30, 45, 60, 75, 90, 90, 110, 120, 135, 150]); return { q: '圖中的角是什麼角？', art: svgAngle(d), kind: 'choice', a: ANGN(d), c: ['直角', '銳角', '鈍角'], hint: '和直角比一比：比直角小是銳角，比直角大是鈍角', concept: '直角像書本的角；比直角小的角是銳角；比直角大的角是鈍角。' }; },
+  () => { const a = pick([30, 45, 60]), b = pick([100, 120, 150]), sw = Math.random() < .5; return { q: '哪一個角比較大？', art: `<div style="display:flex;gap:16px;justify-content:center">${svgAngle(sw ? a : b, '甲')}${svgAngle(sw ? b : a, '乙')}</div>`, kind: 'choice', a: sw ? '乙' : '甲', c: ['甲', '乙'], hint: '兩條邊張開越大，角就越大' }; },
+  () => ({ q: '比直角小的角叫做什麼角？', kind: 'choice', a: '銳角', c: ['直角', '銳角', '鈍角'], hint: '比直角小，尖尖的', concept: '比直角小的角是銳角。' }),
+  () => ({ q: '比直角大的角叫做什麼角？', kind: 'choice', a: '鈍角', c: ['直角', '銳角', '鈍角'], hint: '比直角張得更開', concept: '比直角大的角是鈍角。' }),
+  () => { const h = pick([1, 2, 3, 4, 5, 9]), d = h === 9 ? 90 : h * 30; return { q: `${h} 點鐘時，時針和分針形成的角是什麼角？`, art: svgClock(h, 0), kind: 'choice', a: ANGN(d), c: ['直角', '銳角', '鈍角'], hint: '分針指著 12，看時針離 12 有多遠', concept: '3 點鐘和 9 點鐘時，兩根針形成直角。' }; },
+  () => ({ q: '正方形有（　）條邊', kind: 'input', a: 4, hint: '數一數正方形的邊', concept: '正方形有 4 條邊一樣長，4 個角都是直角。' }),
+  () => ({ q: '長方形有（　）個直角', kind: 'input', a: 4, hint: '長方形的 4 個角都是直角', concept: '長方形有 4 個直角，對邊一樣長。' }),
+  () => { const a = R(4, 12), b = R(2, a - 1); return { q: `長方形的長是 ${a} 公分，寬是 ${b} 公分。和長相對的那一邊是（　）公分`, kind: 'input', a: a, hint: '長方形的對邊一樣長' }; },
+  () => ({ q: '4 條邊都一樣長的是哪一個？', kind: 'choice', a: '正方形', c: ['正方形', '長方形', '三角形'], hint: '正方形的 4 條邊一樣長' }),
+  () => { const a = R(2, 9); return { q: `正方形的邊長是 ${a} 公分，其他每一條邊都是（　）公分`, kind: 'input', a: a, hint: '正方形的 4 條邊一樣長' }; }
 ];
 G.g3circle = [
   () => { const r = R(2, 15); return { q: `圓的半徑是 ${r} 公分，直徑是幾公分？`, kind: 'input', a: r * 2, hint: '直徑是半徑的 2 倍', concept: '直徑 ＝ 半徑 × 2；半徑 ＝ 直徑 ÷ 2。' }; },
@@ -1475,26 +1494,32 @@ X3.g3div = [
   () => { const k = R(3, 9), q = R(3, 8), r = R(1, k - 1); return SQ(`${k * q + r} 顆糖果，每 ${k} 顆裝一袋。`, [{ q: '(1) 可以裝滿幾袋？', a: q, unit: '袋' }, { q: '(2) 剩下幾顆沒有裝進袋子？', a: r, unit: '顆' }], { hint: '商是袋數，餘數是剩下的', concept: '有餘數的除法：商是裝滿幾袋，餘數是剩下的。' }); }
 ];
 X3.g3len = [
-  () => { const m = R(2, 9), c = R(1, 9) * 10; return FQ(`${m} 公尺 ${c} 公分 ＝ ⟦0⟧ 公分。`, [m * 100 + c], { hint: `${m} 公尺是 ${m * 100} 公分`, concept: '1 公尺 ＝ 100 公分。' }); },
-  () => { const k = R(1, 9), m = R(1, 9) * 100; return FQ(`${k} 公里 ${m} 公尺 ＝ ⟦0⟧ 公尺。`, [k * 1000 + m], { hint: '1 公里 ＝ 1000 公尺' }); },
-  () => { const m = R(2, 9), c = R(1, 9) * 10; const t = m * 100 + c; return FQ(`${t} 公分 ＝ ⟦0⟧ 公尺 ⟦1⟧ 公分。`, [m, c], { hint: '100 公分是 1 公尺', lv: 2 }); },
-  () => tfQ('1 公里等於 1000 公尺。', true, '', '1 公里 ＝ 1000 公尺。'),
-  () => tfQ('1 公尺等於 10 公分。', false, '1 公尺是 100 公分', '1 公尺 ＝ 100 公分。'),
+  () => { const c = R(2, 9), m = R(1, 9); return FQ(`${c} 公分 ${m} 公釐 ＝ ⟦0⟧ 公釐。`, [c * 10 + m], { hint: `${c} 公分是 ${c * 10} 公釐`, concept: '1 公分 ＝ 10 公釐。' }); },
+  () => { const c = R(2, 9), m = R(1, 9); return FQ(`${c * 10 + m} 公釐 ＝ ⟦0⟧ 公分 ⟦1⟧ 公釐。`, [c, m], { hint: '10 公釐是 1 公分', lv: 2 }); },
+  () => { const m = R(2, 6), c = R(1, 9) * 10; return FQ(`${m} 公尺 ${c} 公分 ＝ ⟦0⟧ 公分。`, [m * 100 + c], { hint: `${m} 公尺是 ${m * 100} 公分` }); },
+  () => tfQ('1 公分等於 10 公釐。', true, '', '1 公分 ＝ 10 公釐。'),
+  () => tfQ('1 公分等於 100 公釐。', false, '1 公分是 10 公釐', '1 公分 ＝ 10 公釐。'),
   () => { const k = R(2, 9); return tfQ(`${k} 公分等於 ${k * 10} 公釐。`, true, '', '1 公分 ＝ 10 公釐。'); },
-  () => { const a = R(2, 9), b = R(2, 9); return W({ q: `小明家到學校 ${a} 公里，到公園 ${b} 公里，兩個地方加起來一共幾公里？`, tokens: [a, '＋', b], a: a + b, unit: '公里', sec: 'eq', lv: 2 }); },
-  () => { const a = R(6, 9), b = R(2, 5); return W({ q: `一條緞帶長 ${a} 公尺，剪下 ${b} 公尺，還剩幾公尺？`, tokens: [a, '－', b], a: a - b, unit: '公尺', sec: 'eq', lv: 2 }); },
-  () => { const a = R(1, 4), b = R(20, 80), c = R(1, 3), d = R(10, 50); return SQ(`繩子甲長 ${a} 公尺 ${b} 公分，繩子乙長 ${c} 公尺 ${d} 公分。`, [{ q: '(1) 兩條繩子合起來一共幾公分？', a: (a + c) * 100 + b + d, unit: '公分' }, { q: '(2) 繩子甲比繩子乙長幾公分？', a: (a * 100 + b) - (c * 100 + d), unit: '公分' }].map((s, i) => i === 1 && (a * 100 + b) < (c * 100 + d) ? { q: '(2) 繩子乙比繩子甲長幾公分？', a: (c * 100 + d) - (a * 100 + b), unit: '公分' } : s), { hint: '先換成公分再算', concept: '不同單位要先換成一樣的單位再算。' }); }
+  () => { const a = R(5, 9), b = R(20, 60); return W({ q: `一枝鉛筆長 ${a * 10 + b} 公釐，削掉 ${b} 公釐，還剩幾公釐？`, tokens: [a * 10 + b, '－', b], a: a * 10, unit: '公釐', sec: 'eq', lv: 2 }); },
+  () => { const a = R(10, 30), b = R(10, 30); return W({ q: `紅色緞帶長 ${a} 公分，藍色緞帶長 ${b} 公分，接起來一共幾公分？`, tokens: [a, '＋', b], a: a + b, unit: '公分', sec: 'eq', lv: 2 }); },
+  () => { const a = R(2, 5), b = R(2, 9); return SQ(`一根竹籤長 ${a} 公分 ${b} 公釐。`, [{ q: '(1) 它是幾公釐？', a: a * 10 + b, unit: '公釐' }, { q: '(2) 兩根接起來一共幾公釐？', a: (a * 10 + b) * 2, unit: '公釐' }], { hint: '先換成公釐，再算兩根', lv: 3 }); },
+  () => { const a = R(3, 9), b = R(1, 8); return { q: `<span class="num">${a} 公分 ＋ ${b} 公分 ＝（　）公分</span>`, kind: 'input', a: a + b, hint: '相同單位直接加', sec: 'calc', lv: 1 }; },
+  () => { const a = R(2, 9); return { q: `<span class="num">${a * 10} 公釐 ＝（　）公分</span>`, kind: 'input', a: a, hint: '10 公釐是 1 公分', sec: 'calc', lv: 1 }; }
 ];
-X3.g3time = [
-  () => { const m = R(1, 5), s = R(5, 55); return FQ(`${m} 分 ${s} 秒 ＝ ⟦0⟧ 秒。`, [m * 60 + s], { hint: '1 分鐘 ＝ 60 秒' }); },
-  () => { const m = R(1, 5), s = R(1, 11) * 5; return FQ(`${m * 60 + s} 秒 ＝ ⟦0⟧ 分 ⟦1⟧ 秒。`, [m, s], { hint: '60 秒是 1 分鐘', lv: 2 }); },
-  () => { const h = R(1, 5), m = R(5, 55); return FQ(`${h} 小時 ${m} 分 ＝ ⟦0⟧ 分鐘。`, [h * 60 + m], { hint: '1 小時 ＝ 60 分鐘' }); },
-  () => tfQ('1 分鐘等於 60 秒。', true, '', '1 分鐘 ＝ 60 秒。'),
-  () => tfQ('1 小時等於 100 分鐘。', false, '1 小時是 60 分鐘', '1 小時 ＝ 60 分鐘。'),
-  () => { const h = R(6, 10), m1 = R(0, 40), d = R(10, 50); const t2 = m1 + d; const hh = h + Math.floor(t2 / 60), mm = t2 % 60; return FQ(`從 ${h} 時 ${m1} 分到 ${hh} 時 ${mm} 分，經過了 ⟦0⟧ 分鐘。`, [d], { hint: '結束減開始', lv: 2 }); },
-  () => { const h = R(1, 9), m = pick([10, 20, 30, 40]), d = pick([15, 25, 35, 45]); const t = m + d, hh = h + Math.floor(t / 60), mm = t % 60; return FQ(`${h} 時 ${m} 分，再過 ${d} 分鐘是 ⟦0⟧ 時 ⟦1⟧ 分。`, [hh, mm], { hint: '分鐘滿 60 要進 1 小時', lv: 2 }); },
-  () => { const a = R(20, 50), b = R(20, 50); return W({ q: `${pn(1)[0]}寫國語用了 ${a} 分鐘，寫數學用了 ${b} 分鐘，一共用了幾分鐘？`, tokens: [a, '＋', b], a: a + b, unit: '分鐘', sec: 'eq', lv: 2 }); },
-  () => { const h = R(6, 9), m = R(0, 3) * 10; const d1 = R(20, 40), d2 = R(15, 30); const t1 = m + d1, hh1 = h + Math.floor(t1 / 60), mm1 = t1 % 60; return SQ(`${pn(1)[0]}${h} 時 ${m} 分出門，走路到學校用了 ${d1} 分鐘，在學校做 ${d2} 分鐘的掃地。`, [{ q: `(1) 他到學校時是 ${hh1} 時幾分？（只填分）`, a: mm1, unit: '分' }, { q: '(2) 從出門到掃完地，一共過了幾分鐘？', a: d1 + d2, unit: '分鐘' }], { hint: '分鐘滿 60 要進位；一共過的時間用加', concept: '時間的加法：分鐘滿 60 就進 1 小時。' }); }
+X3.g3ang = [
+  () => FQ('正方形有 ⟦0⟧ 條邊，⟦1⟧ 個直角。', [4, 4], { hint: '正方形 4 條邊一樣長，4 個角都是直角', concept: '正方形：4 條邊一樣長，4 個直角。' }),
+  () => FQ('長方形有 ⟦0⟧ 條邊，⟦1⟧ 個直角。', [4, 4], { hint: '長方形對邊一樣長，4 個角都是直角', concept: '長方形：對邊一樣長，4 個直角。' }),
+  () => { const d = pick([30, 60, 90, 120, 150]); return { q: '圖中的角是什麼角？', art: svgAngle(d), kind: 'choice', a: ANGN(d), c: ['直角', '銳角', '鈍角'], hint: '和直角比一比', sec: 'fill', lv: 1 }; },
+  () => tfQ('比直角小的角是銳角。', true, '', '比直角小的角是銳角。'),
+  () => tfQ('正方形的四條邊不一樣長。', false, '正方形四邊一樣長', '正方形 4 條邊一樣長。'),
+  () => tfQ('長方形的 4 個角都是直角。', true, '', '長方形有 4 個直角。'),
+  () => tfQ('鈍角比直角小。', false, '鈍角比直角大', '鈍角比直角大。'),
+  () => { const a = R(4, 12), b = R(2, a - 1); return FQ(`長方形的長是 ${a} 公分，寬是 ${b} 公分，和長相對的邊是 ⟦0⟧ 公分，和寬相對的邊是 ⟦1⟧ 公分。`, [a, b], { hint: '長方形的對邊一樣長', concept: '長方形的對邊一樣長。', lv: 2 }); },
+  () => { const n = R(2, 6); return W({ q: `一個正方形有 4 個直角，${n} 個正方形一共有幾個直角？`, tokens: [4, '×', n], a: 4 * n, unit: '個', sec: 'eq', lv: 2 }); },
+  () => { const n = R(2, 5); return W({ q: `一個長方形有 4 條邊，${n} 個長方形一共有幾條邊？`, tokens: [4, '×', n], a: 4 * n, unit: '條', sec: 'eq', lv: 2 }); },
+  () => { const a = R(3, 9); return SQ(`一個正方形的邊長是 ${a} 公分。`, [{ q: '(1) 它的另外三條邊，每一條是幾公分？', a: a, unit: '公分' }, { q: '(2) 它的四條邊加起來一共幾公分？', a: a * 4, unit: '公分' }], { hint: '正方形 4 條邊一樣長', lv: 3 }); },
+  () => { const a = R(2, 9); return { q: `<span class="num">${a} × 4 ＝（　）</span>`, kind: 'input', a: a * 4, hint: `4 個 ${a} 相加`, sec: 'calc', lv: 1 }; },
+  () => { const a = R(3, 9), b = R(2, 6); return { q: `<span class="num">${a} ＋ ${b} ＋ ${a} ＋ ${b} ＝（　）</span>`, kind: 'input', a: 2 * (a + b), hint: '把四條邊加起來', sec: 'calc', lv: 2 }; }
 ];
 X3.g3circle = [
   () => { const r = R(2, 15); return FQ(`圓的半徑是 ${r} 公分，直徑是 ⟦0⟧ 公分。`, [r * 2], { hint: '直徑是半徑的 2 倍', concept: '直徑 ＝ 半徑 × 2。' }); },
@@ -1530,14 +1555,14 @@ Object.assign(XG, X1, X3);
 
 /* ===== 一、三年級：版本與單元 ===== */
 Object.assign(VERSIONS, {
-  g1n: { name: '南一', grade: 1, units: [['數到 10', 'g1num10'], ['比長短高矮', 'g1cmp'], ['分與合', 'g1split'], ['認識形狀', 'g1shape'], ['加法', 'g1add'], ['減法', 'g1sub'], ['20 以內的數', 'g1num20'], ['位置與序數', 'g1pos'], ['20 以內的加減', 'g1add20']] },
-  g1h: { name: '翰林', grade: 1, units: [['10 以內的數', 'g1num10'], ['比較', 'g1cmp'], ['分與合', 'g1split'], ['加法', 'g1add'], ['減法', 'g1sub'], ['認識形狀', 'g1shape'], ['11 到 20 的數', 'g1num20'], ['位置', 'g1pos'], ['加減應用（20 以內）', 'g1add20']] },
-  g1k: { name: '康軒', grade: 1, units: [['10 以內的數', 'g1num10'], ['認識形狀', 'g1shape'], ['比長短與高矮', 'g1cmp'], ['分與合', 'g1split'], ['加法', 'g1add'], ['減法', 'g1sub'], ['20 以內的數', 'g1num20'], ['位置與方向', 'g1pos'], ['20 以內的加減', 'g1add20']] },
-  g3n: { name: '南一', grade: 3, units: [['一萬以內的數', 'g3num'], ['加法與減法', 'g3addsub'], ['乘法', 'g3mul'], ['長度', 'g3len'], ['除法', 'g3div'], ['時間', 'g3time'], ['圓', 'g3circle'], ['分數', 'g3frac'], ['容量', 'g3cap']] },
-  g3h: { name: '翰林', grade: 3, units: [['一萬以內的數', 'g3num'], ['加減', 'g3addsub'], ['乘法', 'g3mul'], ['長度（公里）', 'g3len'], ['除法', 'g3div'], ['時間', 'g3time'], ['圓', 'g3circle'], ['分數', 'g3frac'], ['容量（公升、毫升）', 'g3cap']] },
-  g3k: { name: '康軒', grade: 3, units: [['一萬以內的數', 'g3num'], ['加減', 'g3addsub'], ['乘法', 'g3mul'], ['公里與長度', 'g3len'], ['除法', 'g3div'], ['時間', 'g3time'], ['圓', 'g3circle'], ['分數', 'g3frac'], ['容量', 'g3cap']] }
+  g1n: { name: '南一', grade: 1, units: [['數到 10', 'g1num10'], ['比長短', 'g1cmp'], ['分與合', 'g1split'], ['順序和多少', 'g1ord'], ['數到 30', 'g1num30'], ['加一加', 'g1add'], ['認識形狀', 'g1shape'], ['減一減與加減應用', 'g1sub'], ['讀鐘錶', 'g1clk']] },
+  g1h: { name: '翰林', grade: 1, units: [['10 以內的數', 'g1num10'], ['比長短', 'g1cmp'], ['順序與多少', 'g1ord'], ['分與合', 'g1split'], ['認識形狀', 'g1shape'], ['10 以內的加法', 'g1add'], ['10 以內的減法', 'g1sub'], ['30 以內的數', 'g1num30'], ['認識鐘面', 'g1clk']] },
+  g1k: { name: '康軒', grade: 1, units: [['10 以內的數', 'g1num10'], ['比長短', 'g1cmp'], ['順序與多少', 'g1ord'], ['分與合', 'g1split'], ['方盒、圓罐、球', 'g1shape'], ['30 以內的數', 'g1num30'], ['加法', 'g1add'], ['減法', 'g1sub'], ['認識時鐘', 'g1clk']] },
+  g3n: { name: '南一', grade: 3, units: [['數到 10000', 'g3num'], ['四位數的加減', 'g3addsub'], ['乘法', 'g3mul'], ['幾毫米', 'g3len'], ['角、正方形和長方形', 'g3ang'], ['除法', 'g3div'], ['公升和毫升', 'g3cap'], ['分數', 'g3frac'], ['圓', 'g3circle']] },
+  g3h: { name: '翰林', grade: 3, units: [['一萬以內的數', 'g3num'], ['加減', 'g3addsub'], ['乘法', 'g3mul'], ['長度（公分、公釐）', 'g3len'], ['角與長方形、正方形', 'g3ang'], ['除法', 'g3div'], ['容量（公升、毫升）', 'g3cap'], ['分數', 'g3frac'], ['圓', 'g3circle']] },
+  g3k: { name: '康軒', grade: 3, units: [['一萬以內的數', 'g3num'], ['加減', 'g3addsub'], ['乘法', 'g3mul'], ['長度（毫米）', 'g3len'], ['角與四邊形', 'g3ang'], ['除法', 'g3div'], ['容量', 'g3cap'], ['圓', 'g3circle'], ['分數', 'g3frac']] }
 });
-Object.assign(ICON, { g1num10: 'num', g1cmp: 'length', g1split: 'rel', g1shape: 'shapes', g1add: 'addsub', g1sub: 'addsub', g1num20: 'num', g1pos: 'shapes', g1add20: 'addsub', g3num: 'num', g3addsub: 'addsub', g3mul: 'mulA', g3len: 'length', g3div: 'mulB', g3time: 'time', g3circle: 'shapes', g3frac: 'area', g3cap: 'capacity' });
+Object.assign(ICON, { g1num10: 'num', g1cmp: 'length', g1split: 'rel', g1shape: 'shapes', g1add: 'addsub', g1sub: 'addsub', g1num30: 'num', g1ord: 'rel', g1clk: 'time', g3num: 'num', g3addsub: 'addsub', g3mul: 'mulA', g3len: 'length', g3div: 'mulB', g3ang: 'shapes', g3circle: 'shapes', g3frac: 'area', g3cap: 'capacity' });
 const vGrade = v => (VERSIONS[v] && VERSIONS[v].grade) || 2;
 const vLabel = v => (vGrade(v) === 2 ? '' : vGrade(v) + ' 年級') + VERSIONS[v].name + '版';
 const PUBS = ['南一', '翰林', '康軒'];
@@ -1918,18 +1943,6 @@ WPG.g1sub = { s: [
   () => { const [n1] = pn(1), a = R(6, 10), b = R(1, 3), c = R(1, 3); return W({ q: `${pick(LI)}${n1}在吃餅乾。${LN(R(2, 9))}盒子裡有 ${a} 片餅乾，他先吃 ${b} 片，再吃 ${c} 片。請問還剩幾片餅乾？`, tokens: [a, '－', b, '－', c], a: a - b - c, unit: '片' }); },
   () => { const [n1] = pn(1), a = R(5, 10), b = R(1, a - 1); return W({ q: `${pick(LI)}${n1}在池塘邊數魚。${LN(R(2, 9))}池塘裡有 ${a} 條魚，游走了 ${b} 條。請問還剩幾條魚？`, tokens: [a, '－', b], a: a - b, unit: '條' }); }
 ] };
-WPG.g1add20 = { s: [
-  () => { const [n1] = pn(1), a = R(8, 9), b = R(4, 9); return W({ q: `${n1}有 ${a} 顆糖，哥哥又給他 ${b} 顆，現在有幾顆？`, tokens: [a, '＋', b], a: a + b, unit: '顆' }); },
-  () => { const a = R(12, 18), b = R(a % 10 + 1, 9); return W({ q: `盒子裡有 ${a} 個積木，拿走 ${b} 個，還剩幾個？`, tokens: [a, '－', b], a: a - b, unit: '個' }); },
-  () => { const [n1, n2] = pn(2), a = R(6, 9), b = R(11 - a, 9); return W({ q: `${n1}有 ${a} 張卡片，${n2}有 ${b} 張卡片，兩個人一共有幾張？`, tokens: [a, '＋', b], a: a + b, unit: '張', mode: 'drag' }); },
-  () => { const a = R(11, 15), b = R(1, 20 - a); return W({ q: `草地上有 ${a} 朵花，又開了 ${b} 朵，現在有幾朵？`, tokens: [a, '＋', b], a: a + b, unit: '朵' }); },
-  () => { const [n1, n2] = pn(2), a = R(13, 18), b = R(a % 10 + 1, 9); return W({ q: `${n1}有 ${a} 個氣球，${n2}有 ${b} 個氣球，${n1}比${n2}多幾個？`, tokens: [a, '－', b], a: a - b, unit: '個', mode: 'drag' }); }
-], l: [
-  () => { const [n1] = pn(1), a = R(7, 9), b = R(5, 9); return W({ q: `${pick(LI)}${n1}玩彈珠。${LN(R(2, 9))}他原來有 ${a} 顆彈珠，又贏了 ${b} 顆。請問${n1}現在有幾顆彈珠？`, tokens: [a, '＋', b], a: a + b, unit: '顆' }); },
-  () => { const [n1] = pn(1), a = R(12, 18), b = R(a % 10 + 1, 9); return W({ q: `${pick(LI)}${n1}在發餅乾。${LN(R(2, 9))}籃子裡有 ${a} 片餅乾，發給同學 ${b} 片。請問籃子裡還剩幾片餅乾？`, tokens: [a, '－', b], a: a - b, unit: '片' }); },
-  () => { const [n1, n2] = pn(2), a = R(6, 9), b = R(6, 9), c = R(11 - a, 9); return W({ q: `${pick(LI)}${n1}、${n2}一起折紙。${LN(R(2, 9))}${n1}折了 ${a} 隻，${n2}折了 ${b} 隻。請問兩個人一共折了幾隻？`.replace(`${c}`, `${c}`), tokens: [a, '＋', b], a: a + b, unit: '隻' }); },
-  () => { const [n1] = pn(1), a = R(6, 9), b = R(11 - a, 9), c = R(2, 5); return W({ q: `${pick(LI)}${n1}整理玩具。${LN(R(2, 9))}他有 ${a} 輛小汽車，又買了 ${b} 輛，送給弟弟 ${c} 輛。請問他還剩幾輛小汽車？`, tokens: [a, '＋', b, '－', c], a: a + b - c, unit: '輛' }); }
-] };
 /* ===== 三年級 ===== */
 const IT3 = [['鉛筆', '枝'], ['蛋糕', '個'], ['貼紙', '張'], ['餅乾', '片'], ['彈珠', '顆'], ['故事書', '本']];
 WPG.g3addsub = { s: [
@@ -1969,28 +1982,28 @@ WPG.g3div = { s: [
   () => { const k = R(3, 9), q = R(3, 9), c = R(2, 6); return W({ q: `${pick(LI)}園遊會在賣餅乾。${LN(R(2, 30))}有 ${k * q} 片餅乾，平分給 ${k} 個攤位，其中一個攤位賣掉 ${c} 片。請問這個攤位還剩幾片？`.replace(`${c} 片`, `${Math.min(c, q - 1)} 片`), tokens: [k * q, '÷', k, '－', Math.min(c, q - 1)], a: q - Math.min(c, q - 1), unit: '片' }); }
 ] };
 WPG.g3len = { s: [
-  () => { const a = R(2, 9), b = R(2, 9); return W({ q: `小明家到學校 ${a} 公里，到公園 ${b} 公里，兩個地方加起來一共幾公里？`, tokens: [a, '＋', b], a: a + b, unit: '公里' }); },
-  () => { const a = R(6, 9), b = R(2, 5); return W({ q: `一條緞帶長 ${a} 公尺，剪下 ${b} 公尺，還剩幾公尺？`, tokens: [a, '－', b], a: a - b, unit: '公尺', mode: 'drag' }); },
-  () => { const a = R(20, 60), b = R(10, 40); return W({ q: `一條紅線長 ${a} 公分，一條藍線長 ${b} 公分，接起來一共幾公分？`, tokens: [a, '＋', b], a: a + b, unit: '公分' }); },
-  () => { const a = R(30, 90), b = R(10, a - 5); return W({ q: `一枝鉛筆長 ${a} 公釐，削掉 ${b} 公釐，剩幾公釐？`, tokens: [a, '－', b], a: a - b, unit: '公釐' }); },
-  () => { const a = R(2, 5), b = R(2, 6); return W({ q: `每條跑道長 ${a * 100} 公尺，跑 ${b} 圈一共幾公尺？`, tokens: [a * 100, '×', b], a: a * 100 * b, unit: '公尺' }); }
+  () => { const a = R(10, 30), b = R(10, 30); return W({ q: `紅色緞帶長 ${a} 公分，藍色緞帶長 ${b} 公分，接起來一共幾公分？`, tokens: [a, '＋', b], a: a + b, unit: '公分' }); },
+  () => { const a = R(80, 150), b = R(20, 70); return W({ q: `一條鐵絲長 ${a} 公釐，剪下 ${b} 公釐，還剩幾公釐？`, tokens: [a, '－', b], a: a - b, unit: '公釐', mode: 'drag' }); },
+  () => { const a = R(2, 6), b = R(2, 9); return W({ q: `每根小棍子長 ${a} 公分，${b} 根接起來是幾公分？`, tokens: [a, '×', b], a: a * b, unit: '公分' }); },
+  () => { const a = R(30, 60), b = R(10, 25); return W({ q: `橡皮擦長 ${a} 公釐，鉛筆擦頭長 ${b} 公釐，兩個接起來是幾公釐？`, tokens: [a, '＋', b], a: a + b, unit: '公釐' }); },
+  () => { const a = R(6, 9), b = R(2, 5); return W({ q: `一條緞帶長 ${a} 公尺，剪下 ${b} 公尺，還剩幾公尺？`, tokens: [a, '－', b], a: a - b, unit: '公尺', mode: 'drag' }); }
 ], l: [
-  () => { const [n1] = pn(1), a = R(2, 9), b = R(2, 9); return W({ q: `${pick(LI)}${n1}和家人去騎腳踏車。${LN(R(2, 30))}去的路上騎了 ${a} 公里，回來時騎了 ${b} 公里。請問一共騎了幾公里？`, tokens: [a, '＋', b], a: a + b, unit: '公里' }); },
-  () => { const a = R(150, 450), b = R(30, 120); return W({ q: `${pick(LI)}學校在量操場。${LN(R(2, 30))}操場的長是 ${a} 公尺，寬是 ${b} 公尺。請問長比寬多幾公尺？`, tokens: [a, '－', b], a: a - b, unit: '公尺' }); },
-  () => { const [n1] = pn(1), a = R(6, 9), b = R(2, 5), c = R(1, 3); return W({ q: `${pick(LI)}${n1}在做美勞。${LN(R(2, 30))}他有 ${a} 公尺長的彩帶，用掉 ${b} 公尺後，又買了 ${c} 公尺。請問現在有幾公尺的彩帶？`, tokens: [a, '－', b, '＋', c], a: a - b + c, unit: '公尺' }); },
-  () => { const a = R(2, 5), b = R(2, 6); return W({ q: `${pick(LI)}校外教學。${LN(R(2, 30))}遊覽車每小時開 ${a * 10} 公里，開了 ${b} 小時。請問一共開了幾公里？`, tokens: [a * 10, '×', b], a: a * 10 * b, unit: '公里' }); }
+  () => { const [n1] = pn(1), a = R(12, 30), b = R(12, 30); return W({ q: `${pick(LI)}${n1}在做勞作。${LN(R(2, 30))}他用了 ${a} 公分長的紅紙條，又用了 ${b} 公分長的藍紙條。請問兩種紙條一共幾公分？`, tokens: [a, '＋', b], a: a + b, unit: '公分' }); },
+  () => { const a = R(100, 180), b = R(25, 90); return W({ q: `${pick(LI)}老師在量毛毛蟲。${LN(R(2, 30))}一隻毛毛蟲長 ${a} 公釐，另一隻長 ${b} 公釐。請問第一隻比第二隻長幾公釐？`, tokens: [a, '－', b], a: a - b, unit: '公釐' }); },
+  () => { const [n1] = pn(1), a = R(2, 6), b = R(3, 9); return W({ q: `${pick(LI)}${n1}在排鉛筆。${LN(R(2, 30))}每枝鉛筆長 ${a * 10} 公釐，他把 ${b} 枝接成一排。請問一共幾公釐？`, tokens: [a * 10, '×', b], a: a * 10 * b, unit: '公釐' }); },
+  () => { const [n1] = pn(1), a = R(6, 9), b = R(2, 4), c = R(1, 3); return W({ q: `${pick(LI)}${n1}整理彩帶。${LN(R(2, 30))}他有 ${a} 公尺長的彩帶，用掉 ${b} 公尺後，又買了 ${c} 公尺。請問現在有幾公尺的彩帶？`, tokens: [a, '－', b, '＋', c], a: a - b + c, unit: '公尺' }); }
 ] };
-WPG.g3time = { s: [
-  () => { const a = R(20, 50), b = R(20, 50); return W({ q: `${pn(1)[0]}寫國語用了 ${a} 分鐘，寫數學用了 ${b} 分鐘，一共用了幾分鐘？`, tokens: [a, '＋', b], a: a + b, unit: '分鐘' }); },
-  () => { const a = R(60, 90), b = R(15, 40); return W({ q: `電影演 ${a} 分鐘，已經看了 ${b} 分鐘，還有幾分鐘？`, tokens: [a, '－', b], a: a - b, unit: '分鐘', mode: 'drag' }); },
-  () => { const a = R(2, 5), b = R(2, 6); return W({ q: `每次跳繩 ${a * 10} 秒，跳 ${b} 次，一共幾秒？`, tokens: [a * 10, '×', b], a: a * 10 * b, unit: '秒' }); },
-  () => { const a = R(30, 55), b = R(5, 25); return W({ q: `小華做功課用了 ${a} 分鐘，休息 ${b} 分鐘，一共過了幾分鐘？`, tokens: [a, '＋', b], a: a + b, unit: '分鐘', mode: 'drag' }); },
-  () => { const a = R(2, 6), b = R(2, 5); return W({ q: `每堂課 ${a * 10 + 10} 分鐘，上 ${b} 堂課，共幾分鐘？`, tokens: [a * 10 + 10, '×', b], a: (a * 10 + 10) * b, unit: '分鐘' }); }
+WPG.g3ang = { s: [
+  () => { const n = R(2, 6); return W({ q: `一個正方形有 4 條邊，${n} 個正方形一共有幾條邊？`, tokens: [4, '×', n], a: 4 * n, unit: '條' }); },
+  () => { const n = R(2, 6); return W({ q: `每個長方形有 4 個直角，${n} 個長方形一共有幾個直角？`, tokens: [4, '×', n], a: 4 * n, unit: '個' }); },
+  () => { const a = R(3, 9); return W({ q: `正方形的邊長是 ${a} 公分，四條邊加起來一共幾公分？`, tokens: [a, '×', 4], a: a * 4, unit: '公分' }); },
+  () => { const a = R(5, 12), b = R(2, 4); return W({ q: `長方形的長是 ${a} 公分，寬是 ${b} 公分，長和寬合起來幾公分？`, tokens: [a, '＋', b], a: a + b, unit: '公分', mode: 'drag' }); },
+  () => { const a = R(5, 9), b = R(1, 3); return W({ q: `一張正方形紙有 4 個角，剪掉 ${b} 個角，還剩幾個角？`, tokens: [4, '－', b], a: 4 - b, unit: '個' }); }
 ], l: [
-  () => { const [n1] = pn(1), a = R(20, 40), b = R(15, 30); return W({ q: `${pick(LI)}${n1}寫功課。${LN(R(2, 30))}他先寫國語用了 ${a} 分鐘，再寫數學用了 ${b} 分鐘。請問兩科一共寫了幾分鐘？`, tokens: [a, '＋', b], a: a + b, unit: '分鐘' }); },
-  () => { const a = R(80, 120), b = R(25, 60); return W({ q: `${pick(LI)}全班去看電影。${LN(R(2, 30))}電影共 ${a} 分鐘，現在已經演了 ${b} 分鐘。請問還要幾分鐘才演完？`, tokens: [a, '－', b], a: a - b, unit: '分鐘' }); },
-  () => { const [n1] = pn(1), a = R(2, 5), b = R(2, 6); return W({ q: `${pick(LI)}${n1}在練習游泳。${LN(R(2, 30))}他每趟游 ${a * 10} 秒，一共游了 ${b} 趟。請問一共游了幾秒？`, tokens: [a * 10, '×', b], a: a * 10 * b, unit: '秒' }); },
-  () => { const [n1] = pn(1), a = R(20, 40), b = R(10, 30), c = R(5, 15); return W({ q: `${pick(LI)}${n1}在準備出門。${LN(R(2, 30))}洗澡 ${a} 分鐘，吃早餐 ${b} 分鐘，換衣服 ${c} 分鐘。請問準備出門一共要幾分鐘？`, tokens: [a, '＋', b, '＋', c], a: a + b + c, unit: '分鐘' }); }
+  () => { const [n1] = pn(1), n = R(3, 8); return W({ q: `${pick(LI)}${n1}在摺紙。${LN(R(2, 30))}他摺了 ${n} 個正方形，每個正方形有 4 條邊。請問一共有幾條邊？`, tokens: [n, '×', 4], a: n * 4, unit: '條' }); },
+  () => { const a = R(4, 9); return W({ q: `${pick(LI)}老師在布置教室。${LN(R(2, 30))}她用 4 條 ${a} 公分長的彩帶圍成一個正方形。請問彩帶一共有幾公分？`, tokens: [a, '×', 4], a: a * 4, unit: '公分' }); },
+  () => { const [n1] = pn(1), a = R(6, 12), b = R(3, 5); return W({ q: `${pick(LI)}${n1}在畫長方形。${LN(R(2, 30))}長方形的長是 ${a} 公分，寬是 ${b} 公分。請問長比寬多幾公分？`, tokens: [a, '－', b], a: a - b, unit: '公分' }); },
+  () => { const [n1] = pn(1), n = R(3, 7), m = R(1, 3); return W({ q: `${pick(LI)}${n1}在數直角。${LN(R(2, 30))}他有 ${n} 張長方形的紙，每張有 4 個直角，其中 ${m} 張被剪走了。請問剩下的紙一共有幾個直角？`, tokens: [n - m, '×', 4], a: (n - m) * 4, unit: '個' }); }
 ] };
 WPG.g3cap = { s: [
   () => { const a = R(2, 9) * 100, b = R(2, 9) * 100; return W({ q: `杯子有 ${a} 毫升的水，又倒進 ${b} 毫升，一共有幾毫升？`, tokens: [a, '＋', b], a: a + b, unit: '毫升' }); },
@@ -2017,7 +2030,7 @@ WPG.g3frac = { s: [
   () => { const d = pick([5, 6, 7, 8]), a = R(1, d - 2), b = R(1, d - 1 - a); return W({ q: `${pick(LI)}老師在分色紙。${LN(R(2, 30))}一疊色紙平分成 ${d} 份，小明拿了 ${a} 份，小美拿了 ${b} 份。請問兩人一共拿了幾份？`, tokens: [a, '＋', b], a: a + b, unit: '份' }); }
 ] };
 
-Object.assign(UNITNAME, { g1num10: '10 以內的數', g1cmp: '比長短高矮', g1split: '分與合', g1shape: '認識形狀', g1add: '10 以內加法', g1sub: '10 以內減法', g1num20: '20 以內的數', g1pos: '位置與序數', g1add20: '20 以內加減', g3num: '一萬以內的數', g3addsub: '三、四位數加減', g3mul: '乘法', g3len: '長度（公里、公尺）', g3div: '除法', g3time: '時間（時分秒）', g3circle: '圓', g3frac: '分數', g3cap: '容量（公升、毫升）' });
+Object.assign(UNITNAME, { g1num10: '10 以內的數', g1cmp: '比長短高矮', g1split: '分與合', g1shape: '認識形狀', g1add: '10 以內加法', g1sub: '10 以內減法', g1num30: '30 以內的數', g1ord: '順序和多少', g1clk: '讀鐘錶', g3num: '一萬以內的數', g3addsub: '三、四位數加減', g3mul: '乘法', g3len: '長度（公分、公釐）', g3div: '除法', g3ang: '角、正方形和長方形', g3circle: '圓', g3frac: '分數', g3cap: '容量（公升、毫升）' });
 Object.assign(TIPS, {
   g1num10: ['一個一個數，數的時候要指著數，不重複也不漏掉。', '10 以內的數：數量越多，數字越大。要比多少，可以一個對一個連連看。'],
   g1cmp: ['比長短、高矮，要先把一端對齊；比輕重，想想誰比較吃力。', '比較：長和短、高和矮、厚和薄、輕和重，都要用同樣的方法來比。'],
@@ -2025,15 +2038,15 @@ Object.assign(TIPS, {
   g1shape: ['想一想：它有沒有彎彎的面？會不會滾動？有幾條邊？', '球、圓柱有彎彎的面，會滾動；正方體、長方體都是平平的面，可以疊高。'],
   g1add: ['加法：把兩堆合起來。可以用數的，也可以用分與合。', '加法：把兩個部分合起來，一共有多少。例：3 ＋ 4，從 3 往後數 4 個，是 7。'],
   g1sub: ['減法：從全部拿走一些，剩下多少。', '減法：全部拿走一部分，還剩多少。例：7 － 3，從 7 往前數 3 個，是 4。'],
-  g1num20: ['11 到 19 都是 1 個十，再加幾個一。', '20 以內的數：十位是 1，個位是幾，就是 1 個十和幾個一。例：16 ＝ 1 個十和 6 個一。'],
-  g1pos: ['要先看清楚從哪一邊開始數，再一個一個數。', '位置：上下、左右、前後。第幾個，要從指定的那一邊開始數起。'],
-  g1add20: ['先湊成 10，再加剩下的；減法先減到 10，再減剩下的。', '湊十法：9 ＋ 5，先 9 ＋ 1 ＝ 10，再 10 ＋ 4 ＝ 14。退位減法：14 － 6，先 14 － 4 ＝ 10，再 10 － 2 ＝ 8。'],
+  g1num30: ['11 到 29 都是幾個十再加幾個一。', '30 以內的數：十位是幾，就有幾個十；個位是幾，就有幾個一。例：26 ＝ 2 個十和 6 個一。'],
+  g1ord: ['先看清楚從哪一邊開始數，再一個一個數；比多少要一個對一個。', '順序：第幾個要從指定的那一邊數起。比多少：一個對一個，多出來的就是多的。'],
+  g1clk: ['長針指著 12 是整點，長針指著 6 是幾點半。', '整點：長針指 12，短針指幾就是幾點鐘。半點：長針指 6，短針在兩個數字中間。'],
   g3num: ['先看千位，再看百位、十位、個位。比大小，由最高位開始比。', '四位數：千位、百位、十位、個位。例：3 個千、2 個百、5 個十、4 個一 ＝ 3254。'],
   g3addsub: ['位數要對齊，從個位開始，加滿 10 進位，不夠減就借位。', '直式加減：個位對個位，十位對十位……加法滿 10 向前進 1，減法不夠減向前借 1（是 10）。'],
   g3mul: ['想九九乘法；多位數要從個位開始，一位一位乘，滿 10 進位。', '乘法：每份數 × 份數。二、三位數乘以一位數，個位、十位、百位依序乘，記得進位。'],
-  g3len: ['先看單位，不同單位要先換成一樣再算。', '1 公尺 ＝ 100 公分；1 公里 ＝ 1000 公尺；1 公分 ＝ 10 公釐。'],
+  g3len: ['先看單位，不同單位要先換成一樣再算。', '1 公分 ＝ 10 公釐；1 公尺 ＝ 100 公分。公釐也叫毫米。'],
   g3div: ['想：除數乘幾等於被除數？有餘數時，餘數一定比除數小。', '除法是乘法倒過來想。24 ÷ 6，因為 6 × 4 ＝ 24，所以是 4。有餘數：被除數 ＝ 除數 × 商 ＋ 餘數。'],
-  g3time: ['1 分鐘是 60 秒，1 小時是 60 分鐘；算時間量，結束減開始。', '時間：1 小時 ＝ 60 分鐘，1 分鐘 ＝ 60 秒。分鐘滿 60 就進 1 小時。'],
+  g3ang: ['和直角比一比：比直角小是銳角，比直角大是鈍角。', '直角像書本的角。正方形有 4 條邊一樣長、4 個直角；長方形對邊一樣長、4 個直角。'],
   g3circle: ['找圓心，直徑通過圓心，半徑是圓心到圓上。', '直徑 ＝ 半徑 × 2；半徑 ＝ 直徑 ÷ 2。同一個圓的半徑都一樣長。'],
   g3frac: ['分母是平分成幾份，分子是取了幾份。同分母加減，分母不變，分子加減。', '分數：平分成 d 份取 k 份，就是 d 分之 k。同分母比大小，分子越大越大。'],
   g3cap: ['1 公升 ＝ 1000 毫升；不同單位要先換成一樣再算。', '容量：公升（L）和毫升（mL）。1 公升 ＝ 1000 毫升。少量用毫升，多量用公升。']
