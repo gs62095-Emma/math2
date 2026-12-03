@@ -80,7 +80,7 @@ async function applyEvents(db, code, seat, events) {
         if (n) ex.weak[g] = n; else { delete ex.weak[g]; if (prev) cleared++; }
       }
       accEvent(ex.acc, e, cleared);
-      if (typeof e.u === 'string' && /^(nanyi|hanlin|kangxuan)-(10|[1-9])w?$/.test(e.u)) st.stars[e.u] = Math.max(st.stars[e.u] || 0, Math.min(7, Math.max(0, e.st | 0)));
+      if (typeof e.u === 'string' && /^(nanyi|hanlin|kangxuan|g[13][nhk])-(10|[1-9])w?$/.test(e.u)) st.stars[e.u] = Math.max(st.stars[e.u] || 0, Math.min(7, Math.max(0, e.st | 0)));
       const add = Math.min(40, Math.max(0, e.a | 0)); st.coins += add; st.earned += add;
       if (e.sp) st.best = Math.max(st.best, Math.min(200, Math.max(0, e.sp | 0)));
       if (e.rq && st.coins >= GOAL && !pending) requested = true;
@@ -102,7 +102,7 @@ function cleanItems(arr) {
   if (!Array.isArray(arr) || !arr.length || arr.length > 60) return null;
   const out = [];
   for (const it of arr) {
-    if (it && typeof it.b === 'string' && /^[nhk]\d{1,2}-\d{2}$/.test(it.b) && /^[a-zA-Z0-9]{2,12}:(w[sl])?\d{1,2}$/.test(String(it.g)) && Number.isInteger(it.s) && it.s >= 0 && it.s < 4294967296) out.push({ b: it.b, g: it.g, s: it.s });
+    if (it && typeof it.b === 'string' && /^[nhkA-F]\d{1,2}-\d{2}$/.test(it.b) && /^[a-zA-Z0-9]{2,12}:(w[sl])?\d{1,2}$/.test(String(it.g)) && Number.isInteger(it.s) && it.s >= 0 && it.s < 4294967296) out.push({ b: it.b, g: it.g, s: it.s });
     else if (it && it.c && typeof it.c === 'object') {
       const c = it.c, k = c.k;
       if (!['choice', 'input', 'wp'].includes(k)) return null;
